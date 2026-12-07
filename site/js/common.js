@@ -57,9 +57,23 @@
     document.querySelectorAll('[data-count-cities]').forEach(e => { e.dataset.count = list.length; if (e.dataset.done) e.textContent = list.length; });
   }
 
-  header(); footer(); render();
-  RB.settings().then(s => { settings = s; render(); }).catch(() => {});
-  document.addEventListener('rb:lang', () => { header(); footer(); render(); scrolled(); });
+  // الوظائف من قاعدة البيانات (يضيفها المدير من اللوحة)
+  let jobs = null;
+  const bag = '<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>';
+  const tr = o => RB.esc(o?.[I18N.lang] || o?.ar || '');
+  function renderJobs() {
+    document.querySelectorAll('[data-jobs]').forEach(box => {
+      if (!jobs) { box.innerHTML = '<li class="card skeleton"></li>'.repeat(+box.dataset.limit || 2); return; }
+      const list = jobs.slice(0, +box.dataset.limit || jobs.length);
+      box.innerHTML = list.length ? list.map((j, i) => `<li class="card job pop" style="--d:${i * 70}ms">${bag}<h3>${tr(j.title)}</h3>${j.description?.ar ? `<p>${tr(j.description)}</p>` : ''}${j.requirements?.ar ? `<p class="req"><b>${t('jobs.req')}</b> ${tr(j.requirements)}</p>` : ''}<a class="btn small" href="${root}register.html">${t('jobs.apply')}</a></li>`).join('')
+        : `<li class="empty-jobs">${t('jobs.empty')}</li>`;
+    });
+  }
+
+  header(); footer(); render(); renderJobs();
+  RB.onSettings(s => { settings = s; render(); }).catch(() => {});
+  if (document.querySelector('[data-jobs]')) RB.onJobs(j => { jobs = j; renderJobs(); }).catch(() => { jobs ||= []; renderJobs(); });
+  document.addEventListener('rb:lang', () => { header(); footer(); render(); renderJobs(); scrolled(); });
 
   // الرأس يتغير شكله عند التمرير
   const scrolled = () => document.getElementById('header').classList.toggle('scrolled', scrollY > 10);

@@ -23,10 +23,28 @@ window.RB = (() => {
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => /^https:\/\/[^\s]+$/i.test(u || '') ? u : '';
-  let settingsPromise;
-  const settings = () => settingsPromise ||= request('/rest/v1/site_settings?select=data&id=eq.1').then(r => r[0].data);
+  // نسخة محفوظة في المتصفح تُعرض فورًا، ثم تُحدَّث من الخادم في الخلفية
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem('rb_c_' + k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem('rb_c_' + k, JSON.stringify(v)); } catch {} }
+  };
+  const fresh = {};
+  function live(key, path, pick) {
+    return fresh[key] ||= request(path).then(r => { const v = pick(r); store.set(key, v); return v; });
+  }
+  // cb(value) تُستدعى فورًا بالنسخة المحفوظة (إن وجدت) ثم مرة أخرى إذا تغيّرت البيانات
+  function watch(key, path, pick, cb) {
+    const old = store.get(key);
+    if (old != null) cb(old);
+    return live(key, path, pick).then(v => { if (JSON.stringify(v) !== JSON.stringify(old)) cb(v); return v; });
+  }
+  const SETTINGS = ['settings', '/rest/v1/site_settings?select=data&id=eq.1', r => r[0].data];
+  const JOBS = ['jobs', '/rest/v1/jobs?select=id,title,description,requirements&active=eq.true&order=sort.asc,id.asc', r => r];
+  const settings = () => live(...SETTINGS);
+  const onSettings = cb => watch(...SETTINGS, cb);
+  const onJobs = cb => watch(...JOBS, cb);
   const DEFAULT_CITIES = ['الرياض','جدة','مكة المكرمة','المدينة المنورة','الدمام','الخبر','الطائف','بريدة','تبوك','أبها','خميس مشيط','حائل','جازان','نجران','الجبيل'];
   const PLATFORMS = { instagram: 'Instagram', tiktok: 'TikTok', snapchat: 'Snapchat', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X' };
 
-  return { request, configured, esc, safeUrl, settings, DEFAULT_CITIES, PLATFORMS };
+  return { request, configured, esc, safeUrl, settings, onSettings, onJobs, DEFAULT_CITIES, PLATFORMS };
 })();

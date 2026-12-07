@@ -9,7 +9,11 @@
   const submit = form.querySelector('[type=submit]');
   const label = submit.querySelector('.label');
   const bar = document.getElementById('progress');
-  const DOCS = { doc_id: 'id', doc_license: 'license', doc_registration: 'registration', doc_photo: 'photo' };
+  // اسم الخانة ← اسم الملف في التخزين (الوجه الأمامي + الخلفي لكل مستند)
+  const DOCS = {
+    doc_id: 'id', doc_id_back: 'id_back', doc_license: 'license', doc_license_back: 'license_back',
+    doc_registration: 'registration', doc_registration_back: 'registration_back', doc_photo: 'photo'
+  };
   const NATS = ['سعودي','مصري','يمني','سوداني','سوري','أردني','فلسطيني','لبناني','مغربي','تونسي','جزائري','عراقي','باكستاني','هندي','بنغلاديشي','نيبالي','سريلانكي','فلبيني','إندونيسي','إثيوبي','كيني','أوغندي','أخرى'];
 
   // القيم تبقى بالعربية (كما في قاعدة البيانات)، والنص المعروض مترجم
@@ -21,7 +25,7 @@
   };
   const fillLists = () => { options($('city'), cities, 'f.city_ph'); options($('nationality'), NATS, 'f.nat_ph'); };
   fillLists();
-  RB.settings().then(s => { if (s.cities?.length) { cities = s.cities; fillLists(); } }).catch(() => {});
+  RB.onSettings(s => { if (s.cities?.length) { cities = s.cities; fillLists(); } }).catch(() => {});
 
   const iso = years => { const d = new Date(); d.setFullYear(d.getFullYear() - years); return d.toLocaleDateString('en-CA'); };
   $('birth_date').max = iso(18); $('birth_date').min = iso(75);

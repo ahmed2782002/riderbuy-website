@@ -5,6 +5,7 @@
 ### 1) قاعدة البيانات (Supabase)
 1. أنشئ حسابًا ومشروعًا في supabase.com (اختر أقرب منطقة متاحة، وراجع متطلبات نقل البيانات خارج المملكة).
 2. افتح SQL Editor، والصق محتوى `supabase/schema.sql` كاملًا ثم Run (مرة واحدة).
+   بعدها شغّل بنفس الطريقة `supabase/002_doc_backs_and_jobs.sql` (الوجه الخلفي للمستندات + جدول الوظائف).
 3. من Authentication > Users > Add user أنشئ حساب المدير بكلمة مرور قوية، وفعّل Auto Confirm User.
 4. افتح `supabase/make_admin.sql`، ضع بريد المدير مكان `PUT-ADMIN-EMAIL-HERE` وشغّله في SQL Editor.
 5. من إعدادات Authentication أوقف التسجيل العام (Allow new users to sign up).

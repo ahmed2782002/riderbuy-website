@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة الإدارة | Rider Buy</title>
+<script src="js/admin-boot.js"></script>
 <link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="admin-body">
@@ -18,7 +20,7 @@
 </main>
 <div id="app" hidden>
 <div class="topbar"><div class="wrap bar"><span class="brand"><img src="assets/logo.png" alt="Rider Buy"></span>
-<div class="tabs" role="tablist"><button data-tab="apps" role="tab" aria-selected="true">الطلبات</button> <button data-tab="settings" role="tab" aria-selected="false">إعدادات الموقع</button></div>
+<div class="tabs" role="tablist"><button data-tab="apps" role="tab" aria-selected="true">الطلبات</button> <button data-tab="jobs" role="tab" aria-selected="false">الوظائف</button> <button data-tab="settings" role="tab" aria-selected="false">إعدادات الموقع</button></div>
 <button class="btn small ghost" id="logout" style="margin-inline-start:auto">خروج</button></div></div>
 <div class="wrap" id="tab-apps">
 <div class="stats" id="stats"></div>
@@ -32,6 +34,10 @@
 <p id="empty" hidden>لا توجد طلبات مطابقة.</p>
 <div class="row"><button class="btn small ghost" id="prev">السابق</button><span id="count"></span><button class="btn small ghost" id="next">التالي</button></div>
 </div>
+<div class="wrap narrow" id="tab-jobs" hidden>
+<div class="row jobs-head"><div><h2>الوظائف</h2><p class="muted">الوظائف الظاهرة هنا تظهر في صفحة الوظائف وفي الصفحة الرئيسية للموقع.</p></div><button class="btn small" id="job-new">+ إضافة وظيفة</button></div>
+<div id="jobs-list"></div>
+</div>
 <div class="wrap narrow" id="tab-settings" hidden>
 <form id="settings" class="panel">
 <h2>بيانات التواصل</h2>
@@ -44,6 +50,21 @@
 </form></div>
 </div>
 <dialog id="dlg"><button class="btn small ghost" id="close">إغلاق</button><div id="detail"></div></dialog>
+<dialog id="job-dlg">
+<form id="job-form" class="job-form">
+<h2 id="job-title">إضافة وظيفة</h2>
+<label>المسمى الوظيفي (عربي) *<input name="ar_title" required minlength="2" maxlength="120"></label>
+<label>الوصف (عربي)<textarea name="ar_description" rows="3" maxlength="1000"></textarea></label>
+<label>المتطلبات (عربي)<textarea name="ar_requirements" rows="3" maxlength="1000"></textarea></label>
+<details class="tr-box"><summary>الترجمات (اختياري) — إن تُركت فارغة يظهر النص العربي</summary>
+<fieldset><legend>English</legend><input name="en_title" dir="ltr" placeholder="Job title" maxlength="120"><textarea name="en_description" dir="ltr" rows="2" placeholder="Description" maxlength="1000"></textarea><textarea name="en_requirements" dir="ltr" rows="2" placeholder="Requirements" maxlength="1000"></textarea></fieldset>
+<fieldset><legend>हिन्दी</legend><input name="hi_title" dir="ltr" placeholder="नौकरी का नाम" maxlength="120"><textarea name="hi_description" dir="ltr" rows="2" placeholder="विवरण" maxlength="1000"></textarea><textarea name="hi_requirements" dir="ltr" rows="2" placeholder="ज़रूरतें" maxlength="1000"></textarea></fieldset>
+<fieldset><legend>اردو</legend><input name="ur_title" placeholder="ملازمت کا نام" maxlength="120"><textarea name="ur_description" rows="2" placeholder="تفصیل" maxlength="1000"></textarea><textarea name="ur_requirements" rows="2" placeholder="تقاضے" maxlength="1000"></textarea></fieldset>
+</details>
+<div class="row"><label class="check"><input type="checkbox" name="active" checked> ظاهرة في الموقع</label><label class="sort">الترتيب<input name="sort" type="number" value="0" min="0" max="999"></label></div>
+<div class="row"><button class="btn" type="submit">حفظ الوظيفة</button><button class="btn ghost dark" type="button" id="job-cancel">إلغاء</button><button class="link" type="button" id="job-del" style="margin-inline-start:auto">حذف الوظيفة</button></div>
+</form>
+</dialog>
 <div id="toast" role="status" hidden></div>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
