@@ -36,6 +36,9 @@
     set('[data-if=car]', radio('has_car') === 'yes');
     set('[data-if=license]', radio('has_license') === 'yes');
     set('[data-if=foreign]', $('nationality').value !== 'سعودي');
+    // الرخصة والاستمارة ظاهرة دائمًا، وتصبح إجبارية عند اختيار "نعم"
+    const need = { car: radio('has_car') === 'yes', license: radio('has_license') === 'yes' };
+    form.querySelectorAll('[data-need]').forEach(g => g.classList.toggle('needed', need[g.dataset.need]));
   }
 
   const digits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s\-()]/g, '');
@@ -137,7 +140,7 @@
       if (input.type === 'radio') msg = radio(name) ? '' : 'e.yesno';
       else if (input.type === 'checkbox') msg = input.checked ? '' : 'e.consent';
       else if (input.type === 'file') {
-        if (!input.files[0]) msg = 'e.file_req';
+        if (!input.files[0]) msg = field.closest('[data-need]:not(.needed)') ? '' : 'e.file_req';
         else { const r = await prepared[name]; if (r.err) msg = r.err; else files[name] = r; }
       } else {
         const v = input.value.trim();

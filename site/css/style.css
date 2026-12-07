@@ -260,6 +260,8 @@ input:not([type=radio],[type=checkbox],[type=file]):focus,select:focus,textarea:
 @keyframes draw{to{stroke-dashoffset:0}}
 
 /* المستندات بوجهين */
+.need-hint{margin:-4px 0 10px;font-size:.9rem;font-weight:700;color:var(--muted)}
+.doc-group.needed .need-hint{color:var(--orange)}
 .doc-group{grid-column:1/-1;border:1px solid var(--line);border-radius:18px;padding:16px;background:#fbfcfe;animation:rise .4s var(--ease)}
 .group-title{display:flex;align-items:center;gap:12px;font-weight:900;font-size:1.08rem;margin:0 0 12px}
 .group-title .ico{width:42px;height:42px;margin:0;border-radius:12px}

@@ -116,7 +116,7 @@ const yesno = (name, cond = '') => field(name, `<span class="label" id="l-${name
 const file = (name, ic, labelKey, group = '') => field(name, `<span class="label" id="l-${name}" data-i18n="${labelKey}">${ar(labelKey)}</span>`,
   `<label class="drop">${icon(ICONS[ic])}<img class="thumb" alt="" hidden><span class="drop-text"><b data-pick data-i18n="file.pick">${ar('file.pick')}</b><span class="file-name"></span></span><input id="${name}" name="${name}" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" aria-labelledby="${group ? 'g-' + group + ' ' : ''}l-${name}"></label>`);
 // مستند بوجهين: أمامي وخلفي
-const docPair = (g, ic, cond = '') => `<div class="doc-group"${cond ? ` data-if="${cond}"` : ''}><p class="group-title" id="g-${g}">${icon(ICONS[ic])}${tx('doc.' + g)}</p><div class="pair">${file('doc_' + g, 'front', 'side.front', g)}${file('doc_' + g + '_back', 'back', 'side.back', g)}</div></div>`;
+const docPair = (g, ic, cond = '') => `<div class="doc-group"${cond ? ` data-need="${cond}"` : ''}><p class="group-title" id="g-${g}">${icon(ICONS[ic])}${tx('doc.' + g)}</p>${cond ? `<p class="need-hint">${tx('doc.need_' + cond, 'span')}</p>` : ''}<div class="pair">${file('doc_' + g, 'front', 'side.front', g)}${file('doc_' + g + '_back', 'back', 'side.back', g)}</div></div>`;
 const select = name => field(name, `<label for="${name}" data-i18n="f.${name}">${ar('f.' + name)}</label>`, `<select id="${name}" name="${name}"></select>`);
 const legend = (n, key) => `<legend><span class="num">${n}</span>${tx(key)}</legend>`;
 
