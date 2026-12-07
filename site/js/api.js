@@ -43,8 +43,12 @@ window.RB = (() => {
   const settings = () => live(...SETTINGS);
   const onSettings = cb => watch(...SETTINGS, cb);
   const onJobs = cb => watch(...JOBS, cb);
+  const FAQS = ['faqs', '/rest/v1/faqs?select=id,question,answer&active=eq.true&order=sort.asc,id.asc', r => r];
+  const TEXTS = ['texts', '/rest/v1/site_texts?select=key,value', r => Object.fromEntries(r.map(x => [x.key, x.value]))];
+  const onFaqs = cb => watch(...FAQS, cb);
+  const onTexts = cb => watch(...TEXTS, cb);
   const DEFAULT_CITIES = ['الرياض','جدة','مكة المكرمة','المدينة المنورة','الدمام','الخبر','الطائف','بريدة','تبوك','أبها','خميس مشيط','حائل','جازان','نجران','الجبيل'];
   const PLATFORMS = { instagram: 'Instagram', tiktok: 'TikTok', snapchat: 'Snapchat', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X' };
 
-  return { request, configured, esc, safeUrl, settings, onSettings, onJobs, DEFAULT_CITIES, PLATFORMS };
+  return { request, configured, esc, safeUrl, settings, onSettings, onJobs, onFaqs, onTexts, DEFAULT_CITIES, PLATFORMS };
 })();

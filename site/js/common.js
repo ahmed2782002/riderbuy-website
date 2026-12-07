@@ -6,6 +6,8 @@
   const nav = () => links.map(([k, h, key]) => `<a href="${root}${h}"${k === page ? ' aria-current="page"' : ''}>${t(key)}</a>`).join('');
   const globe = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
   let settings = null;
+  // نصوص معدّلة من لوحة الإدارة: المحفوظة في المتصفح تُطبق فورًا، ثم تتحدث من الخادم
+  RB.onTexts(I18N.override).catch(() => {});
 
   function header() {
     const langs = Object.entries(I18N.LANGS).map(([k, v]) => `<li><button type="button" role="option" lang="${k}" data-lang="${k}" aria-selected="${k === I18N.lang}">${v.name}</button></li>`).join('');
@@ -70,10 +72,20 @@
     });
   }
 
+  // أسئلة شائعة من لوحة الإدارة (النسخة المكتوبة في الصفحة تظهر إلى أن تصل)
+  let faqs = null;
+  function renderFaqs() {
+    if (!faqs) return;
+    document.querySelectorAll('[data-faq]').forEach(box => {
+      box.innerHTML = faqs.map((f, i) => `<details class="pop" style="--d:${i * 50}ms"><summary>${tr(f.question)}</summary>${f.answer?.ar ? `<p>${tr(f.answer)}</p>` : ''}</details>`).join('');
+    });
+  }
+
   header(); footer(); render(); renderJobs();
   RB.onSettings(s => { settings = s; render(); }).catch(() => {});
   if (document.querySelector('[data-jobs]')) RB.onJobs(j => { jobs = j; renderJobs(); }).catch(() => { jobs ||= []; renderJobs(); });
-  document.addEventListener('rb:lang', () => { header(); footer(); render(); renderJobs(); scrolled(); });
+  if (document.querySelector('[data-faq]')) RB.onFaqs(f => { faqs = f; renderFaqs(); }).catch(() => {});
+  document.addEventListener('rb:lang', () => { header(); footer(); render(); renderJobs(); renderFaqs(); scrolled(); });
 
   // الرأس يتغير شكله عند التمرير
   const scrolled = () => document.getElementById('header').classList.toggle('scrolled', scrollY > 10);

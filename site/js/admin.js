@@ -36,7 +36,7 @@
   function logout(msg = '') {
     if (session) request('/auth/v1/logout', { method: 'POST', token: session.access_token }).catch(() => {});
     save(null); apps = []; current = null;
-    $('rows').innerHTML = ''; $('detail').innerHTML = ''; if ($('dlg').open) $('dlg').close(); if ($('job-dlg').open) $('job-dlg').close();
+    $('rows').innerHTML = ''; $('detail').innerHTML = ''; document.querySelectorAll('dialog[open]').forEach(d => d.close());
     $('app').hidden = true; $('login').hidden = false; $('login-error').textContent = msg;
   }
 
@@ -222,61 +222,134 @@
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
   try { const t = sessionStorage.getItem('rb_tab'); if (t && $('tab-' + t)) tab(t); } catch {}
 
-  // الوظائف: تُضاف وتُعدّل من هنا وتظهر في الموقع مباشرة
-  let jobs = [], editing = null;
-  const LANGS = ['ar', 'en', 'hi', 'ur'], KEYS = ['title', 'description', 'requirements'];
-  async function loadJobs() { jobs = await api('/rest/v1/jobs?select=*&order=sort.asc,id.asc'); renderJobs(); }
-  function renderJobs() {
-    $('jobs-list').innerHTML = jobs.length ? jobs.map(j => `<div class="job-row${j.active ? '' : ' off'}">
-      <div class="job-info"><b>${esc(j.title.ar)}</b><small>${esc(j.description?.ar || '')}</small>
-      <span class="langs">${LANGS.slice(1).map(l => `<i class="${j.title[l] ? 'on' : ''}">${l.toUpperCase()}</i>`).join('')}</span></div>
-      <span class="badge ${j.active ? 'approved' : 'rejected'}">${j.active ? 'ظاهرة في الموقع' : 'مخفية'}</span>
-      <div class="job-actions"><button class="btn small ghost dark" data-toggle="${j.id}">${j.active ? 'إخفاء' : 'إظهار'}</button><button class="btn small" data-edit="${j.id}">تعديل</button></div></div>`).join('')
-      : '<p class="empty-jobs">لا توجد وظائف بعد. اضغط "إضافة وظيفة".</p>';
-  }
-  function openJob(j) {
-    editing = j || null;
-    const f = $('job-form'); f.reset();
-    $('job-title').textContent = j ? 'تعديل الوظيفة' : 'إضافة وظيفة';
-    $('job-del').hidden = !j;
-    if (j) {
-      for (const l of LANGS) for (const k of KEYS) f.elements[l + '_' + k].value = j[k]?.[l] || '';
-      f.elements.active.checked = j.active; f.elements.sort.value = j.sort;
-    } else f.elements.sort.value = jobs.length ? Math.max(...jobs.map(x => x.sort)) + 1 : 1;
-    f.querySelector('.tr-box').open = !!j && LANGS.slice(1).some(l => j.title[l]);
-    $('job-dlg').showModal();
-  }
-  $('job-new').onclick = () => openJob();
-  $('job-cancel').onclick = () => $('job-dlg').close();
-  $('jobs-list').onclick = guard(async e => {
-    const ed = e.target.closest('[data-edit]'), tg = e.target.closest('[data-toggle]');
-    if (ed) openJob(jobs.find(j => j.id == ed.dataset.edit));
-    if (tg) {
-      const j = jobs.find(x => x.id == tg.dataset.toggle);
-      tg.disabled = true;
-      await api('/rest/v1/jobs?id=eq.' + j.id, { method: 'PATCH', body: { active: !j.active } });
-      await loadJobs(); toast(j.active ? 'تم إخفاء الوظيفة من الموقع' : 'الوظيفة ظاهرة الآن في الموقع');
+  // قوائم تُدار من اللوحة (الوظائف، الأسئلة الشائعة): إضافة وتعديل وإخفاء وحذف
+  const LANGS = ['ar', 'en', 'hi', 'ur'];
+  function collection({ table, prefix, keys, main, sub, word, on, off }) {
+    const box = $(prefix + 's-list'), dlg = $(prefix + '-dlg'), form = $(prefix + '-form');
+    let items = [], editing = null;
+    async function load() { items = await api('/rest/v1/' + table + '?select=*&order=sort.asc,id.asc'); render(); }
+    function render() {
+      box.innerHTML = items.length ? items.map(j => `<div class="job-row${j.active ? '' : ' off'}">
+        <div class="job-info"><b>${esc(j[main].ar)}</b><small>${esc(j[sub]?.ar || '')}</small>
+        <span class="langs">${LANGS.slice(1).map(l => `<i class="${j[main][l] ? 'on' : ''}">${l.toUpperCase()}</i>`).join('')}</span></div>
+        <span class="badge ${j.active ? 'approved' : 'rejected'}">${j.active ? on : off}</span>
+        <div class="job-actions"><button class="btn small ghost dark" data-toggle="${j.id}">${j.active ? 'إخفاء' : 'إظهار'}</button><button class="btn small" data-edit="${j.id}">تعديل</button></div></div>`).join('')
+        : `<p class="empty-jobs">لا يوجد شيء بعد. اضغط "إضافة ${word}".</p>`;
     }
-  });
-  $('job-form').onsubmit = guard(async e => {
+    function edit(j) {
+      editing = j || null; form.reset();
+      $(prefix + '-title').textContent = (j ? 'تعديل ' : 'إضافة ') + word;
+      $(prefix + '-del').hidden = !j;
+      if (j) {
+        for (const l of LANGS) for (const k of keys) form.elements[l + '_' + k].value = j[k]?.[l] || '';
+        form.elements.active.checked = j.active; form.elements.sort.value = j.sort;
+      } else form.elements.sort.value = items.length ? Math.max(...items.map(x => x.sort)) + 1 : 1;
+      form.querySelector('.tr-box').open = !!j && LANGS.slice(1).some(l => j[main][l]);
+      dlg.showModal();
+    }
+    $(prefix + '-new').onclick = () => edit();
+    $(prefix + '-cancel').onclick = () => dlg.close();
+    box.onclick = guard(async e => {
+      const ed = e.target.closest('[data-edit]'), tg = e.target.closest('[data-toggle]');
+      if (ed) edit(items.find(j => j.id == ed.dataset.edit));
+      if (tg) {
+        const j = items.find(x => x.id == tg.dataset.toggle);
+        tg.disabled = true;
+        await api('/rest/v1/' + table + '?id=eq.' + j.id, { method: 'PATCH', body: { active: !j.active } });
+        await load(); toast(j.active ? 'تم الإخفاء من الموقع' : 'أصبح ظاهرًا في الموقع');
+      }
+    });
+    form.onsubmit = guard(async e => {
+      e.preventDefault();
+      const el = form.elements, btn = form.querySelector('[type=submit]');
+      const body = { active: el.active.checked, sort: +el.sort.value || 0 };
+      for (const k of keys) { body[k] = {}; for (const l of LANGS) { const v = el[l + '_' + k].value.trim(); if (v) body[k][l] = v; } }
+      if ((body[main].ar || '').length < 2) return toast('اكتب النص العربي أولًا', true);
+      btn.disabled = true;
+      try {
+        const r = await api(editing ? '/rest/v1/' + table + '?id=eq.' + editing.id : '/rest/v1/' + table,
+          { method: editing ? 'PATCH' : 'POST', body, headers: { Prefer: 'return=representation' } });
+        if (!r?.length) throw new Error('NOT_SAVED');
+      } finally { btn.disabled = false; }
+      dlg.close(); await load(); toast(editing ? 'تم حفظ التعديلات' : 'تمت الإضافة');
+    });
+    $(prefix + '-del').onclick = guard(async () => {
+      if (!editing || !confirm('سيتم الحذف نهائيًا من الموقع. هل أنت متأكد؟')) return;
+      await api('/rest/v1/' + table + '?id=eq.' + editing.id, { method: 'DELETE' });
+      dlg.close(); await load(); toast('تم الحذف');
+    });
+    return { load };
+  }
+  const jobsCol = collection({ table: 'jobs', prefix: 'job', keys: ['title', 'description', 'requirements'], main: 'title', sub: 'description', word: 'وظيفة', on: 'ظاهرة في الموقع', off: 'مخفية' });
+  const faqsCol = collection({ table: 'faqs', prefix: 'faq', keys: ['question', 'answer'], main: 'question', sub: 'answer', word: 'سؤال', on: 'ظاهر في الموقع', off: 'مخفي' });
+  // يُستدعى من open(): يحمّل الوظائف والأسئلة والنصوص معًا
+  function loadJobs() { return Promise.all([jobsCol.load(), faqsCol.load(), loadTexts()]); }
+
+  // نصوص الموقع: كل نص يمكن تعديله باللغات الأربع، والمحذوف يرجع لنصه الأصلي
+  const GROUPS = [
+    ['الهيدر والفوتر', /^(brand|nav\.|cta\.btn|menu$|lang$|footer\.)/],
+    ['الصفحة الرئيسية', /^(hero\.|stat\.|feat\.|f\d[td]$|steps\.|s\d[td]$|cities\.|faq\.|follow\.|cta\.)/],
+    ['صفحة الوظائف', /^jobs\./],
+    ['عن رايدر باي', /^about\./],
+    ['تواصل معنا', /^contact\./],
+    ['نموذج التسجيل', /^(reg\.|sec\.|f\.|yes$|no$|docs?\.|side\.|file\.|consent$|submit$|sending$|uploading$|saving$)/],
+    ['رسائل الأخطاء', /^(e\.|m\.)/],
+    ['سياسة الخصوصية', /^priv\./],
+    ['صفحة غير موجودة', /^nf\./]
+  ];
+  const DEF = I18N.DEFAULTS;
+  const groupOf = k => GROUPS.find(g => g[1].test(k))?.[0];
+  const TEXT_KEYS = Object.keys(DEF).filter(groupOf).sort((a, b) => GROUPS.findIndex(g => g[1].test(a)) - GROUPS.findIndex(g => g[1].test(b)));
+  let texts = {}, textKey = null;
+  $('tx-group').innerHTML = '<option value="">كل الأقسام</option>' + GROUPS.map(g => `<option>${g[0]}</option>`).join('');
+  async function loadTexts() {
+    texts = Object.fromEntries((await api('/rest/v1/site_texts?select=key,value')).map(r => [r.key, r.value]));
+    renderTexts();
+  }
+  const plain = s => String(s).replace(/<[^>]+>/g, '');
+  function renderTexts() {
+    const q = norm($('tx-q').value), g = $('tx-group').value;
+    const list = TEXT_KEYS.filter(k => (!g || groupOf(k) === g) &&
+      (!q || norm(plain(texts[k]?.ar || DEF[k][0])).includes(q) || DEF[k].some(v => norm(plain(v)).includes(q))));
+    let last = '';
+    $('texts-list').innerHTML = list.map(k => {
+      const head = groupOf(k) !== last ? `<h3 class="text-group">${last = groupOf(k)}</h3>` : '';
+      return head + `<div class="text-row${texts[k] ? ' changed' : ''}"><p>${esc(plain(texts[k]?.ar || DEF[k][0]))}</p>${texts[k] ? '<span class="badge reviewing">معدّل</span>' : ''}<button class="btn small" data-key="${esc(k)}">تعديل</button></div>`;
+    }).join('') || '<p class="empty-jobs">لا توجد نتائج.</p>';
+  }
+  ['tx-q', 'tx-group'].forEach(i => $(i).addEventListener('input', renderTexts));
+  $('texts-list').onclick = e => {
+    const b = e.target.closest('[data-key]'); if (!b) return;
+    textKey = b.dataset.key;
+    const f = $('text-form');
+    LANGS.forEach((l, i) => {
+      f.elements[l].value = texts[textKey]?.[l] || DEF[textKey][i];
+      f.querySelector(`[data-def=${l}]`).textContent = 'النص الأصلي: ' + plain(DEF[textKey][i]);
+    });
+    $('text-where').textContent = groupOf(textKey);
+    $('text-reset').hidden = !texts[textKey];
+    $('text-dlg').showModal();
+  };
+  $('text-cancel').onclick = () => $('text-dlg').close();
+  $('text-form').onsubmit = guard(async e => {
     e.preventDefault();
-    const el = e.target.elements, btn = e.target.querySelector('[type=submit]');
-    const body = { title: {}, description: {}, requirements: {}, active: el.active.checked, sort: +el.sort.value || 0 };
-    for (const l of LANGS) for (const k of KEYS) { const v = el[l + '_' + k].value.trim(); if (v) body[k][l] = v; }
-    if ((body.title.ar || '').length < 2) return toast('اكتب المسمى الوظيفي بالعربي', true);
-    btn.disabled = true;
-    try {
-      const r = await api(editing ? '/rest/v1/jobs?id=eq.' + editing.id : '/rest/v1/jobs',
-        { method: editing ? 'PATCH' : 'POST', body, headers: { Prefer: 'return=representation' } });
+    const el = e.target.elements, value = {};
+    LANGS.forEach((l, i) => { const v = el[l].value.trim(); if (v && v !== DEF[textKey][i]) value[l] = v; });
+    if (!Object.keys(value).length) {
+      if (texts[textKey]) await api('/rest/v1/site_texts?key=eq.' + encodeURIComponent(textKey), { method: 'DELETE' });
+    } else {
+      const r = await api('/rest/v1/site_texts', { method: 'POST', body: { key: textKey, value, updated_at: new Date().toISOString() },
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' } });
       if (!r?.length) throw new Error('NOT_SAVED');
-    } finally { btn.disabled = false; }
-    $('job-dlg').close(); await loadJobs(); toast(editing ? 'تم حفظ التعديلات' : 'تمت إضافة الوظيفة');
+    }
+    $('text-dlg').close(); await loadTexts(); toast('تم حفظ النص');
   });
-  $('job-del').onclick = guard(async () => {
-    if (!editing || !confirm('سيتم حذف الوظيفة نهائيًا من الموقع. هل أنت متأكد؟')) return;
-    await api('/rest/v1/jobs?id=eq.' + editing.id, { method: 'DELETE' });
-    $('job-dlg').close(); await loadJobs(); toast('تم حذف الوظيفة');
+  $('text-reset').onclick = guard(async () => {
+    if (!confirm('سيرجع هذا النص إلى صيغته الأصلية بكل اللغات. متابعة؟')) return;
+    await api('/rest/v1/site_texts?key=eq.' + encodeURIComponent(textKey), { method: 'DELETE' });
+    $('text-dlg').close(); await loadTexts(); toast('تم استرجاع النص الأصلي');
   });
+
 
   if (session) open().catch(e => { if (e.message !== 'AUTH') logout('تعذر تحميل البيانات. سجّل الدخول من جديد.'); });
   else document.documentElement.classList.remove('has-session');

@@ -205,12 +205,17 @@
     for (const l of navigator.languages || []) { const c = l.slice(0, 2).toLowerCase(); if (LANGS[c]) return c; }
     return 'ar';
   };
-  let lang = pick();
   const root = document.documentElement;
+  // لوحة الإدارة تستخدم القاموس فقط ولا تغيّر لغة الصفحة
+  const OFF = root.hasAttribute('data-i18n-off');
+  let lang = OFF ? 'ar' : pick();
+  const DEFAULTS = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, v.slice()]));
   const setAttrs = () => { root.lang = lang; root.dir = LANGS[lang].dir; };
-  setAttrs();
-  root.classList.add('i18n-wait');
-  setTimeout(() => root.classList.remove('i18n-wait'), 1500);
+  if (!OFF) {
+    setAttrs();
+    root.classList.add('i18n-wait');
+    setTimeout(() => root.classList.remove('i18n-wait'), 1500);
+  }
 
   const t = (key, vars) => {
     const row = D[key];
@@ -236,8 +241,22 @@
     setAttrs(); apply();
     document.dispatchEvent(new CustomEvent('rb:lang', { detail: l }));
   }
+  // يطبّق النصوص المعدّلة من لوحة الإدارة: { key: {ar, en, hi, ur} }؛ اللغة الفارغة تبقى بنصها الأصلي
+  let applied = '{}';
+  function override(map) {
+    const s = JSON.stringify(map || {});
+    if (s === applied) return;
+    applied = s;
+    for (const k of Object.keys(D)) D[k] = DEFAULTS[k].slice();
+    for (const [k, v] of Object.entries(map || {})) {
+      if (DEFAULTS[k] && v) D[k] = ORDER.map((l, i) => (typeof v[l] === 'string' && v[l].trim()) ? v[l] : DEFAULTS[k][i]);
+    }
+    if (OFF || document.readyState === 'loading') return; // تُطبق عند اكتمال التحميل
+    apply();
+    document.dispatchEvent(new CustomEvent('rb:lang', { detail: lang }));
+  }
   const ready = () => { apply(); requestAnimationFrame(() => root.classList.remove('i18n-wait')); };
-  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ready) : ready();
+  if (!OFF) document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ready) : ready();
 
-  window.I18N = { LANGS, t, name, apply, set, get lang() { return lang; } };
+  window.I18N = { LANGS, ORDER, DEFAULTS, t, name, apply, set, override, get lang() { return lang; } };
 })();

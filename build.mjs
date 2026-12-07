@@ -7,7 +7,7 @@ const S = new URL('./site/', import.meta.url);
 const ctx = {
   window: {}, navigator: { languages: [] }, localStorage: { getItem: () => 'ar', setItem() {} },
   setTimeout() {}, requestAnimationFrame() {}, CustomEvent: class {},
-  document: { documentElement: { classList: { add() {}, remove() {} } }, readyState: 'loading', addEventListener() {}, querySelectorAll: () => [] }
+  document: { documentElement: { classList: { add() {}, remove() {} }, hasAttribute: () => true }, readyState: 'loading', addEventListener() {}, querySelectorAll: () => [] }
 };
 vm.runInNewContext(readFileSync(new URL('js/i18n.js', S), 'utf8'), ctx);
 const ar = ctx.window.I18N.t;
@@ -100,7 +100,7 @@ ${tx('hero.sub', 'p', 'class="lead"')}
 <section><div class="wrap">${heading('jobs.latest', 'jobs.sub')}<ul class="grid jobs" data-jobs data-limit="3"></ul><p class="center more"><a class="btn ghost dark" href="jobs.html">${tx('jobs.all')}<span class="arrow" aria-hidden="true"></span></a></p></div></section>
 <section class="alt"><div class="wrap">${heading('cities.title')}${cities}</div></section>
 <section><div class="wrap narrow">${heading('faq.title')}
-${[1, 2, 3, 4, 5, 6].map(i => `<details>${tx('q' + i, 'summary')}${tx('a' + i, 'p')}</details>`).join('')}</div></section>
+<div data-faq>${[1, 2, 3, 4, 5, 6].map(i => `<details>${tx('q' + i, 'summary')}${tx('a' + i, 'p')}</details>`).join('')}</div></div></section>
 <section class="alt"><div class="wrap">${heading('follow.title')}<div class="social"></div>${tx('follow.empty', 'p', 'data-when-empty')}</div></section>
 ${cta}`);
 
