@@ -3,22 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1f38">
 <title>الوظائف | رايدر باي Rider Buy</title>
-<meta name="description" content="انضم إلى فريق مناديب التوصيل مع رايدر باي في المملكة العربية السعودية.">
+<meta name="description" content="انضم إلى فريق مناديب التوصيل، وابدأ فرصتك في العمل بمجال توصيل الطلبات">
 <link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="css/style.css">
+<script src="js/i18n.js"></script>
 </head>
-<body data-page="jobs">
+<body data-page="jobs" data-title="nav.jobs">
 <header id="header"></header>
 <main>
-<div class="page-head"><div class="wrap"><h1>الوظائف</h1><p>فرص العمل المتاحة في مجال توصيل الطلبات</p></div></div>
-<section><div class="wrap"><ul class="grid"><li class="card"><h3>مندوب توصيل بسيارته الخاصة</h3><p>توصيل الطلبات داخل مدينتك باستخدام سيارتك.</p><p><b>المتطلبات:</b> العمر 18+، رخصة قيادة سارية، استمارة سيارة، هوية أو إقامة سارية.</p><a class="btn small" href="register.html">قدّم الآن</a></li><li class="card"><h3>مندوب توصيل بدون سيارة</h3><p>سجّل اهتمامك، ونتواصل معك عند توفر فرصة مناسبة.</p><p><b>المتطلبات:</b> العمر 18+، هوية أو إقامة سارية، صورة شخصية.</p><a class="btn small" href="register.html">قدّم الآن</a></li></ul></div></section>
-<section class="alt"><div class="wrap"><h2>المدن المتاحة</h2><ul class="cities" data-cities></ul></div></section><section class="cta"><div class="wrap"><h2>جاهز للانطلاق؟</h2><a class="btn" href="register.html">سجل الآن</a></div></section>
+<div class="page-head"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><h1 data-i18n="nav.jobs">الوظائف</h1><p data-i18n="jobs.sub">فرص العمل المتاحة في مجال توصيل الطلبات</p></div></div>
+<section><div class="wrap"><ul class="grid jobs"><li class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16l1.5-5A2 2 0 0 1 7.4 9.5h9.2a2 2 0 0 1 1.9 1.5L20 16v3h-3v-2H7v2H4z"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg></span><h3 data-i18n="job1.t">مندوب توصيل بسيارته الخاصة</h3><p data-i18n="job1.d">توصيل الطلبات داخل مدينتك باستخدام سيارتك.</p><p class="req"><b data-i18n="jobs.req">المتطلبات:</b> <span data-i18n="job1.r">العمر 18+، رخصة قيادة سارية، استمارة سيارة، هوية أو إقامة سارية.</span></p><a class="btn small" href="register.html"><span data-i18n="jobs.apply">قدّم الآن</span></a></li><li class="card"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span><h3 data-i18n="job2.t">مندوب توصيل بدون سيارة</h3><p data-i18n="job2.d">سجّل اهتمامك، ونتواصل معك عند توفر فرصة مناسبة.</p><p class="req"><b data-i18n="jobs.req">المتطلبات:</b> <span data-i18n="job2.r">العمر 18+، هوية أو إقامة سارية، صورة شخصية.</span></p><a class="btn small" href="register.html"><span data-i18n="jobs.apply">قدّم الآن</span></a></li></ul></div></section>
+<section class="alt"><div class="wrap"><div class="heading"><h2 data-i18n="jobs.cities">المدن المتاحة</h2></div><ul class="cities" data-cities></ul></div></section><section class="cta"><div class="wrap"><h2 data-i18n="cta.title">جاهز للانطلاق؟</h2><p data-i18n="cta.sub">قدّم طلبك الآن في دقائق من جوالك.</p><a class="btn" href="register.html"><span data-i18n="cta.btn">سجل الآن</span><span class="arrow" aria-hidden="true"></span></a></div></section>
 </main>
 <footer id="footer"></footer>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/common.js"></script>
-
 </body>
 </html>

@@ -1,0 +1,164 @@
+// يولّد صفحات الموقع العامة: node build.mjs
+// النصوص في site/js/i18n.js، والصفحات تحمل مفاتيح data-i18n مع النص العربي كنص افتراضي.
+import { readFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const S = new URL('./site/', import.meta.url);
+const ctx = {
+  window: {}, navigator: { languages: [] }, localStorage: { getItem: () => 'ar', setItem() {} },
+  setTimeout() {}, requestAnimationFrame() {}, CustomEvent: class {},
+  document: { documentElement: { classList: { add() {}, remove() {} } }, readyState: 'loading', addEventListener() {}, querySelectorAll: () => [] }
+};
+vm.runInNewContext(readFileSync(new URL('js/i18n.js', S), 'utf8'), ctx);
+const ar = ctx.window.I18N.t;
+
+// عنصر مترجم: tx('key') أو tx('key', 'h2', 'class="x"')
+const tx = (key, tag = 'span', attrs = '') => `<${tag} data-i18n="${key}"${attrs ? ' ' + attrs : ''}>${ar(key)}</${tag}>`;
+const icon = d => `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg></span>`;
+const ICONS = {
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  check: '<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 3h6v3H9zM9 13.5l2 2 4-4.5"/>',
+  shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  car: '<path d="M4 16l1.5-5A2 2 0 0 1 7.4 9.5h9.2a2 2 0 0 1 1.9 1.5L20 16v3h-3v-2H7v2H4z"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>'
+};
+
+function page(name, key, title, body, { extra = '', abs = false, head = '' } = {}) {
+  const r = abs ? '/' : '';
+  writeFileSync(new URL(name, S), `<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">${abs ? '\n<base href="/">' : ''}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1f38">
+<title>${ar(title)} | ${ar('brand.full')}</title>
+<meta name="description" content="${ar('hero.sub')}">
+<link rel="icon" href="${r}assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="${r}css/style.css">${head}
+<script src="${r}js/i18n.js"></script>
+</head>
+<body data-page="${key}" data-title="${title}">
+<header id="header"></header>
+<main>
+${body}
+</main>
+<footer id="footer"></footer>
+<script src="${r}js/config.js"></script>
+<script src="${r}js/api.js"></script>
+<script src="${r}js/common.js"></script>${extra}
+</body>
+</html>
+`);
+}
+
+const pageHead = (t, s) => `<div class="page-head"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap">${tx(t, 'h1')}${tx(s, 'p')}</div></div>`;
+const cta = `<section class="cta"><div class="wrap">${tx('cta.title', 'h2')}${tx('cta.sub', 'p')}<a class="btn" href="register.html">${tx('cta.btn')}<span class="arrow" aria-hidden="true"></span></a></div></section>`;
+const heading = (t, s) => `<div class="heading">${tx(t, 'h2')}${s ? tx(s, 'p', 'class="sub"') : ''}</div>`;
+const cities = '<ul class="cities" data-cities></ul>';
+
+const features = [['phone', 'f1t', 'f1d'], ['pin', 'f2t', 'f2d'], ['check', 'f3t', 'f3d'], ['shield', 'f4t', 'f4d']];
+const steps = [['s1t', 's1d'], ['s2t', 's2d'], ['s3t', 's3d'], ['s4t', 's4d']];
+
+page('index.html', 'index', 'nav.home', `
+<div class="hero">
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<div class="wrap">
+<div class="hero-text">
+<p class="badge-live"><span class="dot"></span>${tx('hero.badge')}</p>
+<h1>${tx('hero.t1')} <span class="grad" data-i18n="hero.t2">${ar('hero.t2')}</span></h1>
+${tx('hero.sub', 'p', 'class="lead"')}
+<div class="actions"><a class="btn" href="register.html">${tx('cta.btn')}<span class="arrow" aria-hidden="true"></span></a><a class="btn ghost" href="jobs.html">${tx('hero.browse')}</a></div>
+<ul class="stats-row">
+<li class="stat-pill"><b data-count data-count-cities>15</b>${tx('stat.cities')}</li>
+<li class="stat-pill"><b data-count="4">4</b>${tx('stat.steps')}</li>
+<li class="stat-pill"><b>100%</b>${tx('stat.online')}</li>
+</ul>
+</div>
+<div class="hero-art">
+<div class="ring r1"></div><div class="ring r2"></div>
+<img src="assets/hero.svg" data-i18n-alt="hero.alt" alt="${ar('hero.alt')}" width="520" height="460">
+<div class="float-card fc1">${icon(ICONS.shield)}<span data-i18n="f4t">${ar('f4t')}</span></div>
+<div class="float-card fc2">${icon(ICONS.phone)}<span data-i18n="f1t">${ar('f1t')}</span></div>
+</div>
+</div>
+<svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240 40 480 40 720 0s480-40 720 0v40H0z"/></svg>
+</div>
+<section><div class="wrap">${heading('feat.title', 'feat.sub')}
+<ul class="grid features">${features.map(([i, a, b]) => `<li class="card">${icon(ICONS[i])}${tx(a, 'h3')}${tx(b, 'p')}</li>`).join('')}</ul></div></section>
+<section class="alt"><div class="wrap">${heading('steps.title', 'steps.sub')}
+<ol class="grid steps">${steps.map(([a, b]) => `<li class="card">${tx(a, 'h3')}${tx(b, 'p')}</li>`).join('')}</ol></div></section>
+<section><div class="wrap">${heading('cities.title')}${cities}</div></section>
+<section class="alt"><div class="wrap narrow">${heading('faq.title')}
+${[1, 2, 3, 4, 5, 6].map(i => `<details>${tx('q' + i, 'summary')}${tx('a' + i, 'p')}</details>`).join('')}</div></section>
+<section><div class="wrap">${heading('follow.title')}<div class="social"></div>${tx('follow.empty', 'p', 'data-when-empty')}</div></section>
+${cta}`);
+
+page('jobs.html', 'jobs', 'nav.jobs', pageHead('nav.jobs', 'jobs.sub') + `
+<section><div class="wrap"><ul class="grid jobs">${[['car', 'job1'], ['bag', 'job2']].map(([i, j]) => `<li class="card">${icon(ICONS[i])}${tx(j + '.t', 'h3')}${tx(j + '.d', 'p')}<p class="req"><b data-i18n="jobs.req">${ar('jobs.req')}</b> ${tx(j + '.r')}</p><a class="btn small" href="register.html">${tx('jobs.apply')}</a></li>`).join('')}</ul></div></section>
+<section class="alt"><div class="wrap">${heading('jobs.cities')}${cities}</div></section>${cta}`);
+
+const field = (name, label, input, cond) => `<div class="field"${cond ? ` data-if="${cond}"` : ''}>${label}${input}</div>`;
+const text = (name, type = 'text', attrs = '', cond = '') => field(name, `<label for="${name}" data-i18n="f.${name}">${ar('f.' + name)}</label>`, `<input id="${name}" name="${name}" type="${type}" ${attrs}>`, cond);
+const yesno = (name, cond = '') => field(name, `<span class="label" id="l-${name}" data-i18n="f.${name}">${ar('f.' + name)}</span>`,
+  `<div class="choices" role="radiogroup" aria-labelledby="l-${name}"><label><input type="radio" name="${name}" value="yes"> ${tx('yes')}</label><label><input type="radio" name="${name}" value="no"> ${tx('no')}</label></div>`, cond);
+const file = (name, ic, cond = '') => field(name, `<span class="label" data-i18n="f.${name}">${ar('f.' + name)}</span>`,
+  `<label class="drop">${icon(ICONS[ic])}<img class="thumb" alt="" hidden><span class="drop-text"><b data-pick data-i18n="file.pick">${ar('file.pick')}</b><span class="file-name"></span></span><input id="${name}" name="${name}" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-i18n-aria="f.${name}" aria-label="${ar('f.' + name)}"></label>`, cond);
+const select = name => field(name, `<label for="${name}" data-i18n="f.${name}">${ar('f.' + name)}</label>`, `<select id="${name}" name="${name}"></select>`);
+const legend = (n, key) => `<legend><span class="num">${n}</span>${tx(key)}</legend>`;
+
+page('register.html', 'register', 'reg.title', pageHead('reg.title', 'reg.sub') + `
+<section class="form-section"><div class="wrap narrow">
+<div id="alert" class="alert" role="alert" hidden></div>
+<div id="success" class="success" role="status" tabindex="-1" hidden>
+<svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
+${tx('reg.success', 'h2')}<p class="ref">${tx('reg.ref')}: <b id="ref-no" dir="ltr"></b></p><a class="btn" href="index.html">${tx('reg.back')}</a></div>
+<form id="reg" novalidate>
+<fieldset>${legend(1, 'sec.personal')}<div class="fields">
+${text('full_name', 'text', 'autocomplete="name" maxlength="100"')}
+${text('phone', 'tel', 'dir="ltr" placeholder="05XXXXXXXX" autocomplete="tel"')}
+${text('whatsapp', 'tel', 'dir="ltr" placeholder="05XXXXXXXX"')}
+${select('nationality')}
+${select('city')}
+${text('birth_date', 'date')}
+</div></fieldset>
+<fieldset>${legend(2, 'sec.work')}<div class="fields">
+${yesno('has_car')}
+${yesno('has_license')}
+${text('car_type', 'text', `maxlength="60" data-i18n-ph="f.car_type_ph" placeholder="${ar('f.car_type_ph')}"`, 'car')}
+${text('car_year', 'text', 'inputmode="numeric" maxlength="4" placeholder="2020" dir="ltr"', 'car')}
+${yesno('has_iqama', 'foreign')}
+${yesno('has_experience')}
+${yesno('worked_apps')}
+</div></fieldset>
+<fieldset>${legend(3, 'sec.docs')}${tx('docs.hint', 'p', 'class="hint"')}<div class="fields">
+${file('doc_id', 'user')}
+${file('doc_license', 'car', 'license')}
+${file('doc_registration', 'doc', 'car')}
+${file('doc_photo', 'upload')}
+</div></fieldset>
+<div class="hp" aria-hidden="true"><label>${tx('hp')}<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<div class="field consent"><label class="check"><input type="checkbox" name="consent"><span data-i18n-html="consent">${ar('consent')}</span></label></div>
+<button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span><span class="label" data-i18n="submit">${ar('submit')}</span></button>
+<div id="progress" class="progress" hidden><span></span></div>
+</form></div></section>`, { extra: '\n<script src="js/register.js"></script>', head: '\n<link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>' });
+
+page('about.html', 'about', 'about.title', pageHead('about.title', 'about.sub') + `
+<section><div class="wrap narrow prose">${tx('about.p1', 'p', 'class="lead-dark"')}${tx('about.p2', 'p')}</div></section>
+<section class="alt"><div class="wrap"><ul class="grid features">${features.map(([i, a, b]) => `<li class="card">${icon(ICONS[i])}${tx(a, 'h3')}${tx(b, 'p')}</li>`).join('')}</ul></div></section>${cta}`);
+
+page('contact.html', 'contact', 'contact.title', pageHead('contact.title', 'contact.sub') + `
+<section><div class="wrap narrow"><div class="panel-card">${tx('contact.empty', 'p', 'data-when-empty')}<div class="contact-list"></div>${tx('contact.social', 'h2')}<div class="social"></div></div></div></section>`);
+
+page('privacy.html', 'privacy', 'footer.privacy', pageHead('footer.privacy', 'priv.sub') + `
+<section><div class="wrap narrow prose">
+${[1, 2, 3, 4].map(i => tx('priv.h' + i, 'h2') + tx('priv.p' + i, 'p')).join('\n')}
+${tx('priv.h5', 'h2')}<ul>${[1, 2, 3].map(i => tx('priv.l' + i, 'li')).join('')}</ul>
+</div></section>`);
+
+page('404.html', '404', 'nf.title', pageHead('nf.title', 'nf.sub') + `<section><div class="wrap center"><a class="btn" href="index.html">${tx('reg.back')}</a></div></section>`, { abs: true });
+console.log('pages built');

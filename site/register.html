@@ -3,45 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1f38">
 <title>التسجيل كمندوب | رايدر باي Rider Buy</title>
-<meta name="description" content="انضم إلى فريق مناديب التوصيل مع رايدر باي في المملكة العربية السعودية.">
+<meta name="description" content="انضم إلى فريق مناديب التوصيل، وابدأ فرصتك في العمل بمجال توصيل الطلبات">
 <link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="css/style.css">
+<link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
+<script src="js/i18n.js"></script>
 </head>
-<body data-page="register">
+<body data-page="register" data-title="reg.title">
 <header id="header"></header>
 <main>
-<div class="page-head"><div class="wrap"><h1>التسجيل كمندوب</h1><p>جميع الحقول الظاهرة مطلوبة</p></div></div>
-<section><div class="wrap narrow">
+<div class="page-head"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><h1 data-i18n="reg.title">التسجيل كمندوب</h1><p data-i18n="reg.sub">جميع الحقول الظاهرة مطلوبة</p></div></div>
+<section class="form-section"><div class="wrap narrow">
 <div id="alert" class="alert" role="alert" hidden></div>
-<div id="success" class="success" role="status" tabindex="-1" hidden><h2>تم استلام طلبك بنجاح، وسيتم التواصل معك بعد مراجعة بياناتك</h2><a class="btn" href="index.html">العودة للرئيسية</a></div>
+<div id="success" class="success" role="status" tabindex="-1" hidden>
+<svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
+<h2 data-i18n="reg.success">تم استلام طلبك بنجاح، وسيتم التواصل معك بعد مراجعة بياناتك</h2><p class="ref"><span data-i18n="reg.ref">رقم طلبك</span>: <b id="ref-no" dir="ltr"></b></p><a class="btn" href="index.html"><span data-i18n="reg.back">العودة للرئيسية</span></a></div>
 <form id="reg" novalidate>
-<fieldset><legend>البيانات الشخصية</legend><div class="fields">
-<div class="field"><label for="full_name">الاسم بالكامل</label><input id="full_name" name="full_name" type="text" autocomplete="name" maxlength="100"></div>
-<div class="field"><label for="phone">رقم الجوال</label><input id="phone" name="phone" type="tel" dir="ltr" placeholder="05XXXXXXXX" autocomplete="tel"></div>
-<div class="field"><label for="whatsapp">رقم واتساب</label><input id="whatsapp" name="whatsapp" type="tel" dir="ltr" placeholder="05XXXXXXXX"></div>
-<div class="field"><label for="nationality">الجنسية</label><select id="nationality" name="nationality"><option value="">اختر الجنسية</option><option>سعودي</option><option>مصري</option><option>يمني</option><option>سوداني</option><option>سوري</option><option>أردني</option><option>فلسطيني</option><option>لبناني</option><option>مغربي</option><option>تونسي</option><option>جزائري</option><option>عراقي</option><option>باكستاني</option><option>هندي</option><option>بنغلاديشي</option><option>نيبالي</option><option>سريلانكي</option><option>فلبيني</option><option>إندونيسي</option><option>إثيوبي</option><option>كيني</option><option>أوغندي</option><option>أخرى</option></select></div>
-<div class="field"><label for="city">المدينة</label><select id="city" name="city"></select></div>
-<div class="field"><label for="birth_date">تاريخ الميلاد</label><input id="birth_date" name="birth_date" type="date" ></div>
+<fieldset><legend><span class="num">1</span><span data-i18n="sec.personal">البيانات الشخصية</span></legend><div class="fields">
+<div class="field"><label for="full_name" data-i18n="f.full_name">الاسم بالكامل</label><input id="full_name" name="full_name" type="text" autocomplete="name" maxlength="100"></div>
+<div class="field"><label for="phone" data-i18n="f.phone">رقم الجوال</label><input id="phone" name="phone" type="tel" dir="ltr" placeholder="05XXXXXXXX" autocomplete="tel"></div>
+<div class="field"><label for="whatsapp" data-i18n="f.whatsapp">رقم واتساب</label><input id="whatsapp" name="whatsapp" type="tel" dir="ltr" placeholder="05XXXXXXXX"></div>
+<div class="field"><label for="nationality" data-i18n="f.nationality">الجنسية</label><select id="nationality" name="nationality"></select></div>
+<div class="field"><label for="city" data-i18n="f.city">المدينة</label><select id="city" name="city"></select></div>
+<div class="field"><label for="birth_date" data-i18n="f.birth_date">تاريخ الميلاد</label><input id="birth_date" name="birth_date" type="date" ></div>
 </div></fieldset>
-<fieldset><legend>بيانات العمل</legend><div class="fields">
-<div class="field"><span class="label" id="l-has_car">هل تمتلك سيارة؟</span><div class="choices" role="radiogroup" aria-labelledby="l-has_car"><label><input type="radio" name="has_car" value="yes"> نعم</label><label><input type="radio" name="has_car" value="no"> لا</label></div></div>
-<div class="field"><span class="label" id="l-has_license">هل تمتلك رخصة قيادة؟</span><div class="choices" role="radiogroup" aria-labelledby="l-has_license"><label><input type="radio" name="has_license" value="yes"> نعم</label><label><input type="radio" name="has_license" value="no"> لا</label></div></div>
-<div class="field" data-if="car"><label for="car_type">نوع السيارة</label><input id="car_type" name="car_type" type="text" maxlength="60" placeholder="مثال: تويوتا يارس"></div>
-<div class="field" data-if="car"><label for="car_year">سنة الصنع</label><input id="car_year" name="car_year" type="text" inputmode="numeric" maxlength="4" placeholder="2020"></div>
-<div class="field" data-if="foreign"><span class="label" id="l-has_iqama">هل تمتلك إقامة سارية؟</span><div class="choices" role="radiogroup" aria-labelledby="l-has_iqama"><label><input type="radio" name="has_iqama" value="yes"> نعم</label><label><input type="radio" name="has_iqama" value="no"> لا</label></div></div>
-<div class="field"><span class="label" id="l-has_experience">هل لديك خبرة سابقة في التوصيل؟</span><div class="choices" role="radiogroup" aria-labelledby="l-has_experience"><label><input type="radio" name="has_experience" value="yes"> نعم</label><label><input type="radio" name="has_experience" value="no"> لا</label></div></div>
-<div class="field"><span class="label" id="l-worked_apps">هل سبق لك العمل في تطبيقات التوصيل؟</span><div class="choices" role="radiogroup" aria-labelledby="l-worked_apps"><label><input type="radio" name="worked_apps" value="yes"> نعم</label><label><input type="radio" name="worked_apps" value="no"> لا</label></div></div>
+<fieldset><legend><span class="num">2</span><span data-i18n="sec.work">بيانات العمل</span></legend><div class="fields">
+<div class="field"><span class="label" id="l-has_car" data-i18n="f.has_car">هل تمتلك سيارة؟</span><div class="choices" role="radiogroup" aria-labelledby="l-has_car"><label><input type="radio" name="has_car" value="yes"> <span data-i18n="yes">نعم</span></label><label><input type="radio" name="has_car" value="no"> <span data-i18n="no">لا</span></label></div></div>
+<div class="field"><span class="label" id="l-has_license" data-i18n="f.has_license">هل تمتلك رخصة قيادة؟</span><div class="choices" role="radiogroup" aria-labelledby="l-has_license"><label><input type="radio" name="has_license" value="yes"> <span data-i18n="yes">نعم</span></label><label><input type="radio" name="has_license" value="no"> <span data-i18n="no">لا</span></label></div></div>
+<div class="field" data-if="car"><label for="car_type" data-i18n="f.car_type">نوع السيارة</label><input id="car_type" name="car_type" type="text" maxlength="60" data-i18n-ph="f.car_type_ph" placeholder="مثال: تويوتا يارس"></div>
+<div class="field" data-if="car"><label for="car_year" data-i18n="f.car_year">سنة الصنع</label><input id="car_year" name="car_year" type="text" inputmode="numeric" maxlength="4" placeholder="2020" dir="ltr"></div>
+<div class="field" data-if="foreign"><span class="label" id="l-has_iqama" data-i18n="f.has_iqama">هل تمتلك إقامة سارية؟</span><div class="choices" role="radiogroup" aria-labelledby="l-has_iqama"><label><input type="radio" name="has_iqama" value="yes"> <span data-i18n="yes">نعم</span></label><label><input type="radio" name="has_iqama" value="no"> <span data-i18n="no">لا</span></label></div></div>
+<div class="field"><span class="label" id="l-has_experience" data-i18n="f.has_experience">هل لديك خبرة سابقة في التوصيل؟</span><div class="choices" role="radiogroup" aria-labelledby="l-has_experience"><label><input type="radio" name="has_experience" value="yes"> <span data-i18n="yes">نعم</span></label><label><input type="radio" name="has_experience" value="no"> <span data-i18n="no">لا</span></label></div></div>
+<div class="field"><span class="label" id="l-worked_apps" data-i18n="f.worked_apps">هل سبق لك العمل في تطبيقات التوصيل؟</span><div class="choices" role="radiogroup" aria-labelledby="l-worked_apps"><label><input type="radio" name="worked_apps" value="yes"> <span data-i18n="yes">نعم</span></label><label><input type="radio" name="worked_apps" value="no"> <span data-i18n="no">لا</span></label></div></div>
 </div></fieldset>
-<fieldset><legend>المستندات</legend><p class="hint">PDF أو JPG أو PNG — بحد أقصى 5 ميجابايت لكل ملف</p><div class="fields">
-<div class="field"><label for="doc_id">صورة الهوية أو الإقامة</label><input id="doc_id" name="doc_id" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><span class="file-name"></span></div>
-<div class="field" data-if="license"><label for="doc_license">رخصة القيادة</label><input id="doc_license" name="doc_license" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><span class="file-name"></span></div>
-<div class="field" data-if="car"><label for="doc_registration">استمارة السيارة</label><input id="doc_registration" name="doc_registration" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><span class="file-name"></span></div>
-<div class="field"><label for="doc_photo">صورة شخصية</label><input id="doc_photo" name="doc_photo" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"><span class="file-name"></span></div>
+<fieldset><legend><span class="num">3</span><span data-i18n="sec.docs">المستندات</span></legend><p data-i18n="docs.hint" class="hint">PDF أو JPG أو PNG — الصور تُضغط تلقائيًا لرفع أسرع</p><div class="fields">
+<div class="field"><span class="label" data-i18n="f.doc_id">صورة الهوية أو الإقامة</span><label class="drop"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><img class="thumb" alt="" hidden><span class="drop-text"><b data-pick data-i18n="file.pick">اضغط لاختيار ملف أو التقاط صورة</b><span class="file-name"></span></span><input id="doc_id" name="doc_id" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-i18n-aria="f.doc_id" aria-label="صورة الهوية أو الإقامة"></label></div>
+<div class="field" data-if="license"><span class="label" data-i18n="f.doc_license">رخصة القيادة</span><label class="drop"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 16l1.5-5A2 2 0 0 1 7.4 9.5h9.2a2 2 0 0 1 1.9 1.5L20 16v3h-3v-2H7v2H4z"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/></svg></span><img class="thumb" alt="" hidden><span class="drop-text"><b data-pick data-i18n="file.pick">اضغط لاختيار ملف أو التقاط صورة</b><span class="file-name"></span></span><input id="doc_license" name="doc_license" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-i18n-aria="f.doc_license" aria-label="رخصة القيادة"></label></div>
+<div class="field" data-if="car"><span class="label" data-i18n="f.doc_registration">استمارة السيارة</span><label class="drop"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><img class="thumb" alt="" hidden><span class="drop-text"><b data-pick data-i18n="file.pick">اضغط لاختيار ملف أو التقاط صورة</b><span class="file-name"></span></span><input id="doc_registration" name="doc_registration" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-i18n-aria="f.doc_registration" aria-label="استمارة السيارة"></label></div>
+<div class="field"><span class="label" data-i18n="f.doc_photo">صورة شخصية</span><label class="drop"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></svg></span><img class="thumb" alt="" hidden><span class="drop-text"><b data-pick data-i18n="file.pick">اضغط لاختيار ملف أو التقاط صورة</b><span class="file-name"></span></span><input id="doc_photo" name="doc_photo" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-i18n-aria="f.doc_photo" aria-label="صورة شخصية"></label></div>
 </div></fieldset>
-<div class="hp" aria-hidden="true"><label>اتركه فارغًا<input name="website" tabindex="-1" autocomplete="off"></label></div>
-<div class="field" style="margin-bottom:18px"><label class="check"><input type="checkbox" name="consent"><span>أوافق على <a href="privacy.html" target="_blank">سياسة الخصوصية وشروط التسجيل</a></span></label></div>
-<button class="btn" type="submit">إرسال الطلب</button>
+<div class="hp" aria-hidden="true"><label><span data-i18n="hp">اتركه فارغًا</span><input name="website" tabindex="-1" autocomplete="off"></label></div>
+<div class="field consent"><label class="check"><input type="checkbox" name="consent"><span data-i18n-html="consent">أوافق على <a href="privacy.html" target="_blank">سياسة الخصوصية وشروط التسجيل</a></span></label></div>
+<button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span><span class="label" data-i18n="submit">إرسال الطلب</span></button>
+<div id="progress" class="progress" hidden><span></span></div>
 </form></div></section>
 </main>
 <footer id="footer"></footer>

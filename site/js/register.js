@@ -1,21 +1,30 @@
 (() => {
+  const { t } = I18N;
   const form = document.getElementById('reg');
   const $ = n => form.elements[n];
-  const MAX = 5 * 1024 * 1024;
+  const MAX = 5 * 1024 * 1024;          // الحد بعد الضغط (وهو حد التخزين في Supabase)
+  const MAX_RAW_IMAGE = 30 * 1024 * 1024; // الصور الكبيرة تُضغط قبل الرفع
+  const MAX_DIM = 1400;                 // أقصى عرض/ارتفاع للصورة بعد الضغط
   const alertBox = document.getElementById('alert');
   const submit = form.querySelector('[type=submit]');
+  const label = submit.querySelector('.label');
+  const bar = document.getElementById('progress');
   const DOCS = { doc_id: 'id', doc_license: 'license', doc_registration: 'registration', doc_photo: 'photo' };
+  const NATS = ['سعودي','مصري','يمني','سوداني','سوري','أردني','فلسطيني','لبناني','مغربي','تونسي','جزائري','عراقي','باكستاني','هندي','بنغلاديشي','نيبالي','سريلانكي','فلبيني','إندونيسي','إثيوبي','كيني','أوغندي','أخرى'];
 
-  const fillCities = list => {
-    const v = $('city').value;
-    $('city').innerHTML = '<option value="">اختر المدينة</option>' + list.map(c => `<option>${RB.esc(c)}</option>`).join('');
-    $('city').value = v;
+  // القيم تبقى بالعربية (كما في قاعدة البيانات)، والنص المعروض مترجم
+  let cities = RB.DEFAULT_CITIES;
+  const options = (sel, list, ph) => {
+    const v = sel.value;
+    sel.innerHTML = `<option value="">${RB.esc(t(ph))}</option>` + list.map(c => `<option value="${RB.esc(c)}">${RB.esc(I18N.name(c))}</option>`).join('');
+    sel.value = v;
   };
-  fillCities(RB.DEFAULT_CITIES);
-  RB.settings().then(s => s.cities?.length && fillCities(s.cities)).catch(() => {});
+  const fillLists = () => { options($('city'), cities, 'f.city_ph'); options($('nationality'), NATS, 'f.nat_ph'); };
+  fillLists();
+  RB.settings().then(s => { if (s.cities?.length) { cities = s.cities; fillLists(); } }).catch(() => {});
+
   const iso = years => { const d = new Date(); d.setFullYear(d.getFullYear() - years); return d.toLocaleDateString('en-CA'); };
   $('birth_date').max = iso(18); $('birth_date').min = iso(75);
-  if (!RB.configured) show('التسجيل غير مفعّل بعد: لم يتم ربط الموقع بقاعدة البيانات (js/config.js).');
 
   const radio = n => form.querySelector(`[name=${n}]:checked`)?.value;
   function conditions() {
@@ -24,12 +33,6 @@
     set('[data-if=license]', radio('has_license') === 'yes');
     set('[data-if=foreign]', $('nationality').value !== 'سعودي');
   }
-  form.addEventListener('change', e => {
-    conditions();
-    if (e.target.closest('.field')) setError(e.target.closest('.field'), '');
-    if (e.target.type === 'file') e.target.closest('.field').querySelector('.file-name').textContent = e.target.files[0]?.name || '';
-  });
-  conditions();
 
   const digits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s\-()]/g, '');
   const saPhone = s => { const m = digits(s).match(/^(?:\+966|00966|966|0)?(5\d{8})$/); return m ? '+966' + m[1] : null; };
@@ -39,19 +42,84 @@
   async function sniff(file) {
     const b = new Uint8Array(await file.slice(0, 8).arrayBuffer());
     const is = (...s) => s.every((v, i) => b[i] === v);
-    if (is(0x25, 0x50, 0x44, 0x46)) return ['pdf', 'application/pdf'];
-    if (is(0xFF, 0xD8, 0xFF)) return ['jpg', 'image/jpeg'];
-    if (is(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)) return ['png', 'image/png'];
+    if (is(0x25, 0x50, 0x44, 0x46)) return 'pdf';
+    if (is(0xFF, 0xD8, 0xFF)) return 'jpg';
+    if (is(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)) return 'png';
     return null;
   }
 
-  function setError(field, msg) {
-    field.classList.toggle('invalid', !!msg);
+  // ضغط الصورة في المتصفح: تصغير الأبعاد وتحويلها إلى JPEG (عادة من 3-5MB إلى 200-400KB)
+  async function compress(file) {
+    let img;
+    try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch {
+      img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(file); });
+    }
+    const w = img.width, h = img.height, s = Math.min(1, MAX_DIM / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * s); c.height = Math.round(h * s);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    img.close?.();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.78));
+    if (!blob) throw new Error('IMAGE');
+    return blob;
+  }
+
+  // يجهّز كل ملف فور اختياره، فيكون جاهزًا عند الضغط على إرسال
+  const prepared = {};
+  function prepare(input) {
+    const f = input.files[0];
+    if (!f) { delete prepared[input.name]; return; }
+    prepared[input.name] = (async () => {
+      if (!f.size) return { err: 'e.file_empty' };
+      const kind = await sniff(f);
+      if (!kind) return { err: 'e.file_type' };
+      if (kind === 'pdf') return f.size > MAX ? { err: 'e.file_big' } : { blob: f, ext: 'pdf', mime: 'application/pdf' };
+      if (f.size > MAX_RAW_IMAGE) return { err: 'e.file_big' };
+      try {
+        let blob = await compress(f);
+        if (kind === 'jpg' && f.size <= blob.size) blob = f; // الصورة صغيرة أصلًا
+        return blob.size > MAX ? { err: 'e.file_big' } : { blob, ext: 'jpg', mime: 'image/jpeg' };
+      } catch { return { err: 'e.image' }; }
+    })();
+  }
+
+  function showFile(input) {
+    const box = input.closest('.drop'), f = input.files[0];
+    const name = box.querySelector('.file-name'), thumb = box.querySelector('.thumb');
+    box.classList.toggle('has-file', !!f);
+    name.textContent = f ? `${f.name} · ${(f.size / 1048576).toFixed(1)} MB` : '';
+    if (thumb.src) URL.revokeObjectURL(thumb.src);
+    if (f && /^image\//.test(f.type)) { thumb.src = URL.createObjectURL(f); thumb.hidden = false; }
+    else { thumb.removeAttribute('src'); thumb.hidden = true; }
+    box.querySelector('[data-pick]').dataset.i18n = f ? 'file.change' : 'file.pick';
+    I18N.apply(box);
+  }
+
+  form.addEventListener('change', e => {
+    conditions();
+    const field = e.target.closest('.field');
+    if (field) setError(field, '');
+    if (e.target.type === 'file') { prepare(e.target); showFile(e.target); }
+  });
+  conditions();
+
+  // الأخطاء تُحفظ كمفاتيح لتُعاد ترجمتها عند تغيير اللغة
+  function setError(field, key) {
+    field.classList.toggle('invalid', !!key);
     let e = field.querySelector('.err');
     if (!e) { e = document.createElement('small'); e.className = 'err'; field.append(e); }
-    e.textContent = msg;
+    e.dataset.key = key; e.textContent = key ? t(key) : '';
   }
-  function show(msg) { alertBox.textContent = msg; alertBox.hidden = !msg; }
+  function show(key) { alertBox.dataset.key = key; alertBox.textContent = key ? t(key) : ''; alertBox.hidden = !key; }
+  document.addEventListener('rb:lang', () => {
+    fillLists();
+    form.querySelectorAll('.err').forEach(e => { e.textContent = e.dataset.key ? t(e.dataset.key) : ''; });
+    if (alertBox.dataset.key) alertBox.textContent = t(alertBox.dataset.key);
+  });
+  if (!RB.configured) show('m.NOT_CONFIGURED');
 
   async function validate() {
     let first = null;
@@ -62,48 +130,43 @@
       const input = field.querySelector('input,select');
       const name = input.name;
       let msg = '';
-      if (input.type === 'radio') msg = radio(name) ? '' : 'اختر نعم أو لا';
-      else if (input.type === 'checkbox') msg = input.checked ? '' : 'يجب الموافقة للمتابعة';
+      if (input.type === 'radio') msg = radio(name) ? '' : 'e.yesno';
+      else if (input.type === 'checkbox') msg = input.checked ? '' : 'e.consent';
       else if (input.type === 'file') {
-        const f = input.files[0];
-        if (!f) msg = 'هذا الملف مطلوب';
-        else if (f.size > MAX) msg = 'حجم الملف أكبر من 5 ميجابايت';
-        else if (!f.size) msg = 'الملف فارغ';
-        else { const t = await sniff(f); if (t) files[name] = { f, ext: t[0], mime: t[1] }; else msg = 'الصيغة غير مقبولة. المسموح: PDF أو JPG أو PNG'; }
+        if (!input.files[0]) msg = 'e.file_req';
+        else { const r = await prepared[name]; if (r.err) msg = r.err; else files[name] = r; }
       } else {
         const v = input.value.trim();
-        if (!v) msg = 'هذا الحقل مطلوب';
-        else if (name === 'full_name' && (v.length < 5 || v.split(/\s+/).length < 2)) msg = 'اكتب الاسم بالكامل';
-        else if (name === 'phone' && !saPhone(v)) msg = 'أدخل رقم جوال سعودي صحيح مثل 05XXXXXXXX';
-        else if (name === 'whatsapp' && !anyPhone(v)) msg = 'أدخل رقم واتساب صحيح (05XXXXXXXX أو مع مفتاح الدولة)';
-        else if (name === 'birth_date' && (v > input.max || v < input.min)) msg = 'يجب أن يكون العمر بين 18 و75 سنة';
-        else if (name === 'car_year' && (!/^\d{4}$/.test(digits(v)) || +digits(v) < 1990 || +digits(v) > new Date().getFullYear() + 1)) msg = 'أدخل سنة صنع صحيحة';
+        if (!v) msg = 'e.required';
+        else if (name === 'full_name' && (v.length < 5 || v.split(/\s+/).length < 2)) msg = 'e.name';
+        else if (name === 'phone' && !saPhone(v)) msg = 'e.phone';
+        else if (name === 'whatsapp' && !anyPhone(v)) msg = 'e.whatsapp';
+        else if (name === 'birth_date' && (v > input.max || v < input.min)) msg = 'e.age';
+        else if (name === 'car_year' && (!/^\d{4}$/.test(digits(v)) || +digits(v) < 1990 || +digits(v) > new Date().getFullYear() + 1)) msg = 'e.car_year';
       }
       setError(field, msg);
       if (msg) first ||= input;
     }
-    if (first) { first.focus(); first.closest('.field').scrollIntoView({ block: 'center' }); }
+    if (first) { first.closest('.field').scrollIntoView({ block: 'center', behavior: 'smooth' }); first.focus({ preventScroll: true }); }
     return first ? null : files;
   }
 
-  const MESSAGES = {
-    DUPLICATE: 'يوجد طلب سابق بهذا الرقم قيد المعالجة أو معتمد. سيتم التواصل معك.',
-    RATE_LIMIT: 'تم تجاوز عدد المحاولات المسموح. حاول مرة أخرى بعد ساعة.',
-    BAD_TICKET: 'انتهت صلاحية الجلسة. أعد الإرسال.',
-    NETWORK: 'تعذر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.',
-    NOT_CONFIGURED: 'التسجيل غير مفعّل بعد: لم يتم ربط الموقع بقاعدة البيانات.'
+  const state = (key, vars, pct) => {
+    label.textContent = t(key, vars);
+    if (pct == null) { bar.hidden = true; return; }
+    bar.hidden = false; bar.style.setProperty('--p', pct + '%');
   };
 
   let busy = false;
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
     if (busy) return;
-    busy = true; submit.disabled = true; show('');
+    busy = true; submit.disabled = true; submit.classList.add('loading'); show('');
     try {
+      state('sending', null, 5);
       const files = await validate();
-      if (!files) { show('لم يتم الإرسال. راجع الحقول المظللة.'); return; }
+      if (!files) { show('e.fields'); return; }
       if ($('website').value) return; // مصيدة للبرامج الآلية
-      submit.textContent = 'جارٍ الإرسال…';
       const phone = saPhone($('phone').value);
       const ticket = await RB.request('/rest/v1/rpc/create_upload_ticket', { method: 'POST', body: { p_phone: phone } });
       const yes = n => radio(n) === 'yes';
@@ -115,21 +178,30 @@
         has_iqama: $('nationality').value === 'سعودي' ? null : yes('has_iqama'),
         has_experience: yes('has_experience'), worked_apps: yes('worked_apps'), consent: true
       };
-      for (const [name, { f, ext, mime }] of Object.entries(files)) {
+      // رفع كل المستندات في نفس الوقت بدل واحد بعد الآخر
+      const list = Object.entries(files), total = list.length;
+      let done = 0;
+      state('uploading', { n: 0, t: total }, 15);
+      await Promise.all(list.map(async ([name, { blob, ext, mime }]) => {
         const path = `${ticket}/${DOCS[name]}.${ext}`;
-        await RB.request('/storage/v1/object/documents/' + path, { method: 'POST', body: new Blob([f], { type: mime }), headers: { 'Content-Type': mime } });
+        await RB.request('/storage/v1/object/documents/' + path, { method: 'POST', body: blob, headers: { 'Content-Type': mime } });
         p[name] = path;
-      }
-      await RB.request('/rest/v1/rpc/submit_application', { method: 'POST', body: { p_ticket: ticket, p } });
+        done++; state('uploading', { n: done, t: total }, 15 + Math.round(done / total * 70));
+      }));
+      state('saving', null, 92);
+      const ref = await RB.request('/rest/v1/rpc/submit_application', { method: 'POST', body: { p_ticket: ticket, p } });
+      bar.style.setProperty('--p', '100%');
       form.hidden = true;
       const ok = document.getElementById('success');
-      ok.hidden = false; ok.scrollIntoView({ block: 'center' }); ok.focus();
+      document.getElementById('ref-no').textContent = ref ?? '';
+      ok.hidden = false; ok.scrollIntoView({ block: 'center', behavior: 'smooth' }); ok.focus({ preventScroll: true });
     } catch (e) {
-      const code = Object.keys(MESSAGES).find(k => e.message.includes(k));
-      show(MESSAGES[code] || 'لم يتم إرسال الطلب. تحقق من البيانات وحاول مرة أخرى.');
-      alertBox.scrollIntoView({ block: 'center' });
+      const code = ['DUPLICATE', 'RATE_LIMIT', 'BAD_TICKET', 'NETWORK', 'NOT_CONFIGURED'].find(k => e.message.includes(k));
+      show(code ? 'm.' + code : 'm.generic');
+      alertBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } finally {
-      busy = false; submit.disabled = false; submit.textContent = 'إرسال الطلب';
+      busy = false; submit.disabled = false; submit.classList.remove('loading');
+      label.textContent = t('submit'); bar.hidden = true;
     }
   });
 })();
