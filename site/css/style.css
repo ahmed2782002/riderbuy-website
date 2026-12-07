@@ -397,3 +397,22 @@ td.loading{text-align:center;color:var(--muted);padding:30px;font-weight:700}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .reveal{opacity:1;transform:none}
 }
+/* حالة رفع كل ملف */
+.drop .up{font-size:.82rem;font-weight:800;color:var(--orange)}
+.drop .up[data-state=uploading]::before{content:"";display:inline-block;width:10px;height:10px;margin-inline-end:6px;border-radius:50%;border:2px solid #ef7b2d55;border-top-color:var(--orange);animation:spin .7s linear infinite;vertical-align:-1px}
+.drop .up[data-state=uploaded]{color:var(--green);animation:pop .35s var(--ease)}
+/* نافذة الإرسال المتحركة */
+body.is-sending{overflow:hidden}
+.sending{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:#0b1628c4;backdrop-filter:blur(6px);animation:page-in .25s ease}
+.sending[hidden]{display:none}
+.sending-card{width:min(380px,100%);background:#fff;border-radius:24px;padding:30px 26px 26px;text-align:center;box-shadow:var(--sh-lg);animation:rise .45s var(--ease)}
+.road{position:relative;height:74px;margin-bottom:10px;overflow:hidden}
+.road .dash{position:absolute;left:0;right:0;bottom:10px;height:4px;background:repeating-linear-gradient(90deg,var(--line) 0 22px,transparent 22px 40px);background-size:40px 4px;animation:road .5s linear infinite}
+.road .rider{position:absolute;bottom:14px;left:50%;width:62px;margin-left:-31px;animation:ride .45s ease-in-out infinite alternate}
+.sending-pct{display:block;font:900 2.2rem "Plus Jakarta Sans",sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sending-text{margin:4px 0 16px;font-weight:700;color:var(--muted)}
+.sending-bar{height:10px;border-radius:10px;background:var(--soft);overflow:hidden}
+.sending-bar span{display:block;height:100%;width:var(--p,5%);border-radius:inherit;background:var(--grad);background-size:200% 100%;animation:flow 1.5s linear infinite;transition:width .4s var(--ease)}
+@keyframes road{to{background-position:-40px 0}}
+@keyframes ride{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-5px) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.road .dash,.road .rider,.sending-bar span{animation:none}}

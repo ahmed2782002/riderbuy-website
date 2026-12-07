@@ -93,6 +93,51 @@
     })();
   }
 
+  // رفع في الخلفية: كل ملف يبدأ رفعه فور اختياره، فلا ينتظر المتقدم عند الضغط على إرسال
+  let ticket = null;          // { p: Promise<uuid>, at: وقت الإنشاء }
+  const uploads = {};         // اسم الخانة ← { p: Promise<path> }
+  const TICKET_AGE = 50 * 60 * 1000; // التذكرة صالحة لساعة؛ نجددها قبل انتهائها
+  function getTicket() {
+    if (ticket && Date.now() - ticket.at < TICKET_AGE) return ticket.p;
+    const t = { at: Date.now() };
+    t.p = RB.request('/rest/v1/rpc/create_upload_ticket', { method: 'POST', body: { p_phone: null } });
+    t.p.catch(() => { if (ticket === t) ticket = null; });
+    return (ticket = t).p;
+  }
+  function badge(name, key) {
+    const box = form.elements[name]?.closest('.drop'); if (!box) return;
+    let b = box.querySelector('.up');
+    if (!b) { b = document.createElement('small'); b.className = 'up'; box.querySelector('.drop-text').append(b); }
+    b.dataset.state = key || ''; b.dataset.i18n = key ? 'file.' + key : '';
+    b.textContent = key ? t('file.' + key) : '';
+  }
+  function upload(name) {
+    const job = prepared[name];
+    if (!job) { delete uploads[name]; badge(name, ''); return; }
+    const u = uploads[name] = {};
+    badge(name, 'uploading');
+    u.p = (async () => {
+      const r = await job;
+      if (r.err) throw new Error('SKIP');
+      const path = `${await getTicket()}/${DOCS[name]}.${r.ext}`;
+      await RB.request('/storage/v1/object/documents/' + path, { method: 'POST', body: r.blob, headers: { 'Content-Type': r.mime } });
+      return path;
+    })();
+    u.p.then(() => uploads[name] === u && badge(name, 'uploaded'), () => uploads[name] === u && badge(name, ''));
+  }
+  // تغيير ملف مرفوع سابقًا: تذكرة جديدة وإعادة رفع الملفات (المسار لا يُستبدل)
+  function restartUploads() { ticket = null; Object.keys(prepared).forEach(upload); }
+  async function waitUploads(names, onDone) {
+    let done = 0;
+    const paths = await Promise.all(names.map(n => {
+      if (!uploads[n]) upload(n);
+      return uploads[n].p.then(p => { onDone(++done); return p; });
+    }));
+    const ids = new Set(paths.map(p => p.split('/')[0]));
+    if (ids.size > 1 || !ticket || Date.now() - ticket.at > TICKET_AGE) throw new Error('STALE');
+    return Object.fromEntries(names.map((n, i) => [n, paths[i]]));
+  }
+
   function showFile(input) {
     const box = input.closest('.drop'), f = input.files[0];
     const name = box.querySelector('.file-name'), thumb = box.querySelector('.thumb');
@@ -109,7 +154,11 @@
     conditions();
     const field = e.target.closest('.field');
     if (field) setError(field, '');
-    if (e.target.type === 'file') { prepare(e.target); showFile(e.target); }
+    if (e.target.type === 'file') {
+      const replaced = !!uploads[e.target.name];
+      prepare(e.target); showFile(e.target);
+      if (replaced && prepared[e.target.name]) restartUploads(); else upload(e.target.name);
+    }
   });
   conditions();
 
@@ -158,10 +207,22 @@
     return first ? null : files;
   }
 
+  // نافذة "جارٍ الإرسال" المتحركة
+  const overlay = document.createElement('div');
+  overlay.className = 'sending'; overlay.hidden = true;
+  overlay.setAttribute('role', 'status'); overlay.setAttribute('aria-live', 'polite');
+  overlay.innerHTML = `<div class="sending-card">
+    <div class="road"><img src="assets/icon.png" alt="" class="rider"><span class="dash"></span></div>
+    <b class="sending-pct" dir="ltr">0%</b><p class="sending-text"></p>
+    <div class="sending-bar"><span></span></div></div>`;
+  document.body.append(overlay);
   const state = (key, vars, pct) => {
     label.textContent = t(key, vars);
+    overlay.querySelector('.sending-text').textContent = t(key, vars);
     if (pct == null) { bar.hidden = true; return; }
     bar.hidden = false; bar.style.setProperty('--p', pct + '%');
+    overlay.style.setProperty('--p', pct + '%');
+    overlay.querySelector('.sending-pct').textContent = pct + '%';
   };
 
   let busy = false;
@@ -175,7 +236,7 @@
       if (!files) { show('e.fields'); return; }
       if ($('website').value) return; // مصيدة للبرامج الآلية
       const phone = saPhone($('phone').value);
-      const ticket = await RB.request('/rest/v1/rpc/create_upload_ticket', { method: 'POST', body: { p_phone: phone } });
+      overlay.hidden = false; document.body.classList.add('is-sending');
       const yes = n => radio(n) === 'yes';
       const p = {
         full_name: $('full_name').value.trim().replace(/\s+/g, ' '), phone, whatsapp: anyPhone($('whatsapp').value),
@@ -185,19 +246,19 @@
         has_iqama: $('nationality').value === 'سعودي' ? null : yes('has_iqama'),
         has_experience: yes('has_experience'), worked_apps: yes('worked_apps'), consent: true
       };
-      // رفع كل المستندات في نفس الوقت بدل واحد بعد الآخر
-      const list = Object.entries(files), total = list.length;
-      let done = 0;
-      state('uploading', { n: 0, t: total }, 15);
-      await Promise.all(list.map(async ([name, { blob, ext, mime }]) => {
-        const path = `${ticket}/${DOCS[name]}.${ext}`;
-        await RB.request('/storage/v1/object/documents/' + path, { method: 'POST', body: blob, headers: { 'Content-Type': mime } });
-        p[name] = path;
-        done++; state('uploading', { n: done, t: total }, 15 + Math.round(done / total * 70));
-      }));
+      // غالبًا تكون الملفات مرفوعة بالفعل في الخلفية؛ ننتظر ما تبقى منها فقط
+      const names = Object.keys(files), total = names.length;
+      const tick = n => state('uploading', { n, t: total }, 15 + Math.round(n / total * 70));
+      tick(0);
+      let paths;
+      try { paths = await waitUploads(names, tick); }
+      catch { restartUploads(); tick(0); paths = await waitUploads(names, tick); } // محاولة ثانية بتذكرة جديدة
+      Object.assign(p, paths);
       state('saving', null, 92);
-      const ref = await RB.request('/rest/v1/rpc/submit_application', { method: 'POST', body: { p_ticket: ticket, p } });
-      bar.style.setProperty('--p', '100%');
+      const ref = await RB.request('/rest/v1/rpc/submit_application', { method: 'POST', body: { p_ticket: paths[names[0]].split('/')[0], p } });
+      ticket = null;
+      state('saving', null, 100);
+      await new Promise(r => setTimeout(r, 350)); // لحظة لرؤية اكتمال الشريط
       form.hidden = true;
       const ok = document.getElementById('success');
       document.getElementById('ref-no').textContent = ref ?? '';
@@ -207,6 +268,7 @@
       show(code ? 'm.' + code : 'm.generic');
       alertBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } finally {
+      overlay.hidden = true; document.body.classList.remove('is-sending');
       busy = false; submit.disabled = false; submit.classList.remove('loading');
       label.textContent = t('submit'); bar.hidden = true;
     }

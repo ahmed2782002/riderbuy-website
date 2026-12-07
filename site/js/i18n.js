@@ -133,6 +133,8 @@
     'file.pick': ['اضغط لاختيار ملف أو التقاط صورة', 'Tap to choose a file or take a photo', 'फ़ाइल चुनने या फ़ोटो लेने के लिए टैप करें', 'فائل منتخب کرنے یا تصویر لینے کے لیے ٹیپ کریں'],
     'file.change': ['اضغط للتغيير', 'Tap to change', 'बदलने के लिए टैप करें', 'تبدیل کرنے کے لیے ٹیپ کریں'],
     'consent': ['أوافق على <a href="privacy.html" target="_blank">سياسة الخصوصية وشروط التسجيل</a>', 'I agree to the <a href="privacy.html" target="_blank">privacy policy and registration terms</a>', 'मैं <a href="privacy.html" target="_blank">गोपनीयता नीति और पंजीकरण की शर्तों</a> से सहमत हूं', 'میں <a href="privacy.html" target="_blank">رازداری کی پالیسی اور رجسٹریشن کی شرائط</a> سے متفق ہوں'],
+    'file.uploading': ['جارٍ الرفع…', 'Uploading…', 'अपलोड हो रहा है…', 'اپ لوڈ ہو رہا ہے…'],
+    'file.uploaded': ['✓ تم الرفع', '✓ Uploaded', '✓ अपलोड हो गया', '✓ اپ لوڈ ہو گیا'],
     'submit': ['إرسال الطلب', 'Submit application', 'आवेदन भेजें', 'درخواست بھیجیں'],
     'sending': ['جارٍ التحضير…', 'Preparing…', 'तैयारी हो रही है…', 'تیاری ہو رہی ہے…'],
     'uploading': ['جارٍ رفع المستندات {n} من {t}', 'Uploading documents {n} of {t}', 'दस्तावेज़ अपलोड हो रहे हैं {n}/{t}', 'دستاویزات اپ لوڈ ہو رہی ہیں {n}/{t}'],
