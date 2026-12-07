@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 460">
+<circle cx="270" cy="220" r="200" fill="#25405f"/>
+<g stroke="#e8a422" stroke-width="10" stroke-linecap="round"><path d="M20 150h90M45 190h50M10 330h75"/></g>
+<ellipse cx="270" cy="438" rx="170" ry="12" fill="#111e31"/>
+<!-- legs -->
+<path d="M232 300l-18 120h38l24-96 22 96h38l-22-126z" fill="#111e31"/>
+<path d="M210 416h46v18h-60q0-14 14-18zM298 416h42q18 4 20 18h-62z" fill="#fff"/>
+<!-- backpack -->
+<rect x="130" y="150" width="104" height="138" rx="18" fill="#ea7f2a"/>
+<path d="M130 190h104" stroke="#111e31" stroke-width="6"/><rect x="152" y="212" width="52" height="40" rx="8" fill="#fff" opacity=".9"/>
+<!-- torso -->
+<path d="M214 168q50-30 98 0l14 140H220z" fill="#e8a422"/>
+<path d="M232 160l-8 96" stroke="#111e31" stroke-width="12"/>
+<path d="M263 158v146" stroke="#111e31" stroke-width="4"/>
+<!-- arm and parcel -->
+<path d="M300 182l38 66 52-8" fill="none" stroke="#e8a422" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="352" y="196" width="86" height="70" rx="6" fill="#d9b48a"/><path d="M388 196h16v70h-16z" fill="#a97f55"/>
+<circle cx="381" cy="250" r="15" fill="#c98e66"/>
+<!-- head -->
+<rect x="249" y="132" width="30" height="32" fill="#b97d57"/>
+<circle cx="266" cy="110" r="40" fill="#c98e66"/>
+<path d="M226 104q2-44 42-44 36 0 40 36h28q6 10-6 12h-60q-22-6-44-4z" fill="#111e31"/>
+<circle cx="281" cy="115" r="4" fill="#111e31"/><path d="M272 132q12 8 22-2" fill="none" stroke="#111e31" stroke-width="3" stroke-linecap="round"/>
+</svg>
