@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1f38">
+<title>تابع حالة طلبك | رايدر باي Rider Buy</title>
+<meta name="description" content="انضم إلى فريق مناديب التوصيل، وابدأ فرصتك في العمل بمجال توصيل الطلبات">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/i18n.js"></script>
+</head>
+<body data-page="track" data-title="track.title">
+<header id="header"></header>
+<main>
+<div class="page-head"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><h1 data-i18n="track.title">تابع حالة طلبك</h1><p data-i18n="track.sub">أدخل رقم جوالك وكود المتابعة الذي ظهر لك بعد التسجيل</p></div></div>
+<section class="form-section"><div class="wrap narrow">
+<form id="track" class="panel-card track-form" novalidate>
+<div class="field"><label for="t-phone" data-i18n="f.phone">رقم الجوال</label><input id="t-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
+<div class="field" data-mode="code"><label for="t-code" data-i18n="reg.code">كود المتابعة</label><input id="t-code" name="code" autocomplete="off" maxlength="8" dir="ltr" class="code-input" data-i18n-ph="track.code_ph" placeholder="مثال: 7F3A9C21"></div>
+<div class="field" data-mode="birth" hidden><label for="t-birth" data-i18n="f.birth_date">تاريخ الميلاد</label><input id="t-birth" name="birth" type="date"></div>
+<button type="button" class="link-btn" id="t-switch" data-i18n="track.no_code">ليس لديك كود متابعة؟ استخدم تاريخ الميلاد</button>
+<div id="t-alert" class="alert" role="alert" hidden></div>
+<button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span><span data-i18n="track.btn" class="label">عرض حالة الطلب</span></button>
+</form>
+<div id="t-result" class="track-result" role="status" tabindex="-1" hidden></div>
+</div></section>
+</main>
+<footer id="footer"></footer>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/track.js"></script>
+</body>
+</html>

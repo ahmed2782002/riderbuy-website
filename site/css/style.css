@@ -38,7 +38,7 @@ header.scrolled .bar{min-height:64px}
 .brand img{display:block;width:160px;height:auto;transition:transform .3s var(--ease)}
 .brand:hover img{transform:scale(1.04)}
 nav{display:flex;gap:2px;margin-inline:auto}
-nav a{position:relative;text-decoration:none;padding:9px 14px;border-radius:10px;font-weight:700;color:var(--navy-2);transition:color .2s,background .2s}
+nav a{position:relative;text-decoration:none;white-space:nowrap;padding:9px 12px;border-radius:10px;font-weight:700;color:var(--navy-2);transition:color .2s,background .2s}
 nav a::after{content:"";position:absolute;inset-inline:14px;bottom:4px;height:3px;border-radius:3px;background:var(--grad);transform:scaleX(0);transition:transform .3s var(--ease)}
 nav a:hover::after,nav a[aria-current]::after{transform:scaleX(1)}
 nav a[aria-current]{color:var(--navy-d)}
@@ -357,6 +357,18 @@ td.loading{text-align:center;color:var(--muted);padding:30px;font-weight:700}
 .job-form .sort input{width:90px}
 @media (max-width:640px){.job-row{grid-template-columns:1fr}.job-actions .btn{flex:1}}
 
+/* 6 روابط في الهيدر: القائمة المنسدلة تبدأ من 1100px */
+@media(max-width:1100px){
+  .menu{display:block}
+  .bar{position:relative;gap:8px}
+  .bar>.btn{display:none}
+  .lang{margin-inline-start:auto}
+  nav{position:absolute;top:100%;inset-inline:0;margin:0;background:#fff;flex-direction:column;padding:10px 16px 16px;box-shadow:0 18px 30px #0b162826;border-radius:0 0 20px 20px;opacity:0;visibility:hidden;transform:translateY(-10px);transition:opacity .25s,transform .3s var(--ease),visibility .25s}
+  nav.open{opacity:1;visibility:visible;transform:none}
+  nav a{padding:12px 14px}
+  nav a::after{inset-inline:14px auto;width:30px}
+  .brand img{width:132px}
+}
 @media(max-width:960px){
   .menu{display:block}
   .bar{position:relative;gap:8px}
@@ -425,3 +437,34 @@ body.is-sending{overflow:hidden}
 .job-form .def{display:block;font-weight:500;color:var(--muted);font-size:.82rem;margin-top:4px}
 #text-dlg{width:min(680px,95vw)}
 @media (max-width:640px){.texts-filters{grid-template-columns:1fr}}
+/* كود المتابعة بعد التسجيل */
+.track-box{display:flex;flex-direction:column;align-items:center;gap:4px;margin:16px auto;padding:16px 22px;max-width:420px;border:2px dashed var(--yellow);border-radius:18px;background:#fffaf0;font-weight:700}
+.track-box b{font:900 1.9rem "Plus Jakarta Sans",monospace;letter-spacing:4px;color:var(--navy-d)}
+.track-box small{color:var(--muted);font-weight:600}
+.center-row{justify-content:center}
+/* صفحة تابع طلبك */
+.track-form{display:grid;gap:14px}
+.code-input{text-transform:uppercase;letter-spacing:3px;font-family:"Plus Jakarta Sans",monospace!important;font-weight:800}
+.link-btn{justify-self:start;background:none;border:0;padding:0;color:var(--orange);font:700 .95rem var(--font);cursor:pointer;text-decoration:underline}
+.track-result{margin-top:22px;background:#fff;border:1px solid var(--line);border-top:6px solid #2f6fde;border-radius:22px;padding:28px 24px;text-align:center;box-shadow:var(--sh-lg)}
+.track-result .hello{margin:0;color:var(--muted);font-weight:700}
+.track-result h2{margin:6px 0 18px;font-size:1.35rem}
+.st-icon{width:64px;height:64px;margin:12px auto 0;border-radius:50%;display:grid;place-items:center;background:#e5eefc;animation:pop .5s var(--ease)}
+.st-icon::before{content:"⏳";font-size:1.9rem}
+.st-reviewing{border-top-color:var(--yellow)}.st-reviewing .st-icon{background:#fdf0cc}.st-reviewing .st-icon::before{content:"🔍"}
+.st-approved{border-top-color:var(--green)}.st-approved .st-icon{background:#dcf1e5}.st-approved .st-icon::before{content:"🎉"}
+.st-rejected{border-top-color:var(--red)}.st-rejected .st-icon{background:#fbe0de}.st-rejected .st-icon::before{content:"✕";color:var(--red);font-weight:900}
+.st-needs_info{border-top-color:var(--orange)}.st-needs_info .st-icon{background:#fde7d4}.st-needs_info .st-icon::before{content:"📝"}
+.stepper{display:flex;justify-content:space-between;gap:6px;list-style:none;padding:0;margin:0 0 20px;position:relative}
+.stepper::before{content:"";position:absolute;top:17px;inset-inline:16%;height:3px;background:var(--line);z-index:0}
+.stepper li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700;font-size:.9rem;color:var(--muted);position:relative;z-index:1}
+.stepper span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;border:3px solid var(--line);font:800 .95rem "Plus Jakarta Sans",sans-serif}
+.stepper .done span{background:var(--green);border-color:var(--green);color:#fff}
+.stepper .now span{border-color:var(--orange);color:var(--orange);animation:pulse-o 1.6s infinite}
+.stepper .done,.stepper .now{color:var(--navy)}
+.st-approved .stepper .now span{background:var(--green);border-color:var(--green);color:#fff;animation:none}
+.st-rejected .stepper .now span{background:var(--red);border-color:var(--red);color:#fff;animation:none}
+@keyframes pulse-o{0%{box-shadow:0 0 0 0 #ef7b2d66}70%{box-shadow:0 0 0 10px #ef7b2d00}100%{box-shadow:0 0 0 0 #ef7b2d00}}
+.track-result dl{text-align:start;background:var(--soft);border-radius:14px;padding:12px 16px;margin:0}
+/* زر إبلاغ واتساب في اللوحة */
+#wa-notify.pulse{animation:pulse-o 1.2s 3}

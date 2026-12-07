@@ -114,7 +114,20 @@
   const fields = a => [['رقم الطلب', a.ref_no], ['تاريخ التقديم', date(a.created_at)], ['الحالة', STATUS[a.status]], ['الاسم بالكامل', a.full_name],
     ['رقم الجوال', local(a.phone)], ['واتساب', local(a.whatsapp)], ['الجنسية', a.nationality], ['المدينة', a.city], ['تاريخ الميلاد', a.birth_date],
     ['يمتلك سيارة', yn(a.has_car)], ['نوع السيارة', a.car_type || '—'], ['سنة الصنع', a.car_year || '—'], ['رخصة قيادة', yn(a.has_license)],
-    ['إقامة سارية', yn(a.has_iqama)], ['خبرة في التوصيل', yn(a.has_experience)], ['عمل في تطبيقات التوصيل', yn(a.worked_apps)]];
+    ['إقامة سارية', yn(a.has_iqama)], ['خبرة في التوصيل', yn(a.has_experience)], ['عمل في تطبيقات التوصيل', yn(a.worked_apps)], ['كود المتابعة', a.track_code || '—']];
+
+  // رسالة واتساب جاهزة حسب حالة الطلب (نصوصها قابلة للتعديل من "نصوص الموقع" > رسائل واتساب)
+  function waNotify() {
+    const a = $('wa-notify'); if (!a || !current) return;
+    const tpl = k => texts[k]?.ar || DEF[k][0];
+    const link = new URL('track.html', location.href).href;
+    const fill = s => s.replace(/\{name\}/g, current.full_name.split(' ')[0]).replace(/\{ref\}/g, current.ref_no)
+      .replace(/\{link\}/g, link).replace(/\{code\}/g, current.track_code || '');
+    let msg = fill(tpl('wa.' + current.status));
+    if (current.track_code) msg += '\n' + fill(tpl('wa.track'));
+    a.href = 'https://wa.me/' + current.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg);
+    a.textContent = 'إبلاغه عبر واتساب: ' + STATUS[current.status];
+  }
 
   $('rows').onclick = guard(async e => {
     const b = e.target.closest('[data-id]'); if (!b) return;
@@ -122,7 +135,7 @@
     $('detail').innerHTML = `
       <h2>${esc(current.full_name)}</h2>
       <dl>${fields(current).map(([k, v]) => `<div><dt>${k}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('')}</dl>
-      <p><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(current.whatsapp.slice(1))}">مراسلة عبر واتساب</a></p>
+      <p class="row"><a class="btn small ok" id="wa-notify" target="_blank" rel="noopener"></a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(current.whatsapp.slice(1))}">محادثة فارغة</a></p>
       <h3>المستندات</h3>
       <ul class="docs">${Object.entries(DOCS).map(([k, t]) => `<li><span>${t}</span>${current[k]
         ? `<span><button class="btn small ghost" data-view="${k}">عرض</button> <button class="btn small ghost" data-dl="${k}">تحميل</button></span>` : '<em>غير مرفق</em>'}</li>`).join('')}</ul>
@@ -134,7 +147,7 @@
       <ul id="notes"></ul>
       <form id="note-form"><textarea required maxlength="2000" rows="3" aria-label="ملاحظة جديدة" placeholder="أضف ملاحظة…"></textarea><button class="btn small">إضافة الملاحظة</button></form>
       <p class="danger"><button class="link" id="del">حذف الطلب ومستنداته نهائيًا</button></p>`;
-    $('dlg').showModal(); $('dlg').scrollTop = 0;
+    waNotify(); $('dlg').showModal(); $('dlg').scrollTop = 0;
     $('note-form').onsubmit = guard(async ev => {
       ev.preventDefault();
       const t = ev.target.querySelector('textarea'), body = t.value.trim(); if (!body) return;
@@ -152,7 +165,9 @@
     if (!r?.length) throw new Error('NOT_UPDATED');
     Object.assign(current, r[0]); $('d-status').value = status;
     $('detail').querySelectorAll('dl div')[2].querySelector('bdi').textContent = STATUS[status];
-    render(); toast('تم تحديث الحالة: ' + STATUS[status]);
+    waNotify();
+    const wa = $('wa-notify'); wa.classList.remove('pulse'); void wa.offsetWidth; wa.classList.add('pulse');
+    render(); toast('تم تحديث الحالة: ' + STATUS[status] + ' — اضغط الزر الأخضر لإبلاغه عبر واتساب');
   }
   const blobOf = path => api('/storage/v1/object/authenticated/documents/' + path, { raw: true });
   function download(blob, name) {
@@ -295,6 +310,8 @@
     ['نموذج التسجيل', /^(reg\.|sec\.|f\.|yes$|no$|docs?\.|side\.|file\.|consent$|submit$|sending$|uploading$|saving$)/],
     ['رسائل الأخطاء', /^(e\.|m\.)/],
     ['سياسة الخصوصية', /^priv\./],
+    ['صفحة تابع طلبك', /^(track\.|st\.)/],
+    ['رسائل واتساب', /^wa\./],
     ['صفحة غير موجودة', /^nf\./]
   ];
   const DEF = I18N.DEFAULTS;

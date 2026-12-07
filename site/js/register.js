@@ -255,8 +255,16 @@
       catch { restartUploads(); tick(0); paths = await waitUploads(names, tick); } // محاولة ثانية بتذكرة جديدة
       Object.assign(p, paths);
       state('saving', null, 92);
-      const ref = await RB.request('/rest/v1/rpc/submit_application', { method: 'POST', body: { p_ticket: paths[names[0]].split('/')[0], p } });
+      const tid = paths[names[0]].split('/')[0];
+      const ref = await RB.request('/rest/v1/rpc/submit_application', { method: 'POST', body: { p_ticket: tid, p } });
       ticket = null;
+      // كود المتابعة لصفحة "تابع طلبك" (يُحفظ على الجهاز ليظهر تلقائيًا هناك)
+      const code = await RB.request('/rest/v1/rpc/application_code', { method: 'POST', body: { p_ticket: tid } }).catch(() => null);
+      if (code) {
+        document.getElementById('track-code').textContent = code;
+        document.getElementById('track-box').hidden = false;
+        try { localStorage.setItem('rb_track', JSON.stringify({ phone: $('phone').value, code })); } catch {}
+      }
       state('saving', null, 100);
       await new Promise(r => setTimeout(r, 350)); // لحظة لرؤية اكتمال الشريط
       form.hidden = true;

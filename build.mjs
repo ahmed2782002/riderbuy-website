@@ -125,7 +125,9 @@ page('register.html', 'register', 'reg.title', pageHead('reg.title', 'reg.sub') 
 <div id="alert" class="alert" role="alert" hidden></div>
 <div id="success" class="success" role="status" tabindex="-1" hidden>
 <svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
-${tx('reg.success', 'h2')}<p class="ref">${tx('reg.ref')}: <b id="ref-no" dir="ltr"></b></p><a class="btn" href="index.html">${tx('reg.back')}</a></div>
+${tx('reg.success', 'h2')}<p class="ref">${tx('reg.ref')}: <b id="ref-no" dir="ltr"></b></p>
+<div class="track-box" id="track-box" hidden>${tx('reg.code')}<b id="track-code" dir="ltr"></b>${tx('reg.code_hint', 'small')}</div>
+<p class="row center-row"><a class="btn" href="track.html">${tx('nav.track')}</a><a class="btn ghost dark" href="index.html">${tx('reg.back')}</a></p></div>
 <form id="reg" novalidate>
 <fieldset>${legend(1, 'sec.personal')}<div class="fields">
 ${text('full_name', 'text', 'autocomplete="name" maxlength="100"')}
@@ -155,6 +157,19 @@ ${docPair('registration', 'car', 'car')}
 <button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span><span class="label" data-i18n="submit">${ar('submit')}</span></button>
 <div id="progress" class="progress" hidden><span></span></div>
 </form></div></section>`, { extra: '\n<script src="js/register.js"></script>' });
+
+page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub') + `
+<section class="form-section"><div class="wrap narrow">
+<form id="track" class="panel-card track-form" novalidate>
+<div class="field"><label for="t-phone" data-i18n="f.phone">${ar('f.phone')}</label><input id="t-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
+<div class="field" data-mode="code"><label for="t-code" data-i18n="reg.code">${ar('reg.code')}</label><input id="t-code" name="code" autocomplete="off" maxlength="8" dir="ltr" class="code-input" data-i18n-ph="track.code_ph" placeholder="${ar('track.code_ph')}"></div>
+<div class="field" data-mode="birth" hidden><label for="t-birth" data-i18n="f.birth_date">${ar('f.birth_date')}</label><input id="t-birth" name="birth" type="date"></div>
+<button type="button" class="link-btn" id="t-switch" data-i18n="track.no_code">${ar('track.no_code')}</button>
+<div id="t-alert" class="alert" role="alert" hidden></div>
+<button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span>${tx('track.btn', 'span', 'class="label"')}</button>
+</form>
+<div id="t-result" class="track-result" role="status" tabindex="-1" hidden></div>
+</div></section>`, { extra: '\n<script src="js/track.js"></script>' });
 
 page('about.html', 'about', 'about.title', pageHead('about.title', 'about.sub') + `
 <section><div class="wrap narrow prose">${tx('about.p1', 'p', 'class="lead-dark"')}${tx('about.p2', 'p')}</div></section>
