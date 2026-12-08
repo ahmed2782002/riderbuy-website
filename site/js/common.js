@@ -1,9 +1,11 @@
 (() => {
   const { t } = I18N;
+  // النصوص قابلة للتعديل من لوحة الإدارة، فتُعامل كنص عادي وليس كود HTML
+  const T = (k, v) => RB.esc(t(k, v));
   const page = document.body.dataset.page;
   const root = ''; // صفحة 404 فيها <base>، فالروابط النسبية تعمل في كل الصفحات
   const links = [['index', 'index.html', 'nav.home'], ['jobs', 'jobs.html', 'nav.jobs'], ['register', 'register.html', 'nav.register'], ['track', 'track.html', 'nav.track'],['about', 'about.html', 'nav.about'], ['contact', 'contact.html', 'nav.contact']];
-  const nav = () => links.map(([k, h, key]) => `<a href="${root}${h}"${k === page ? ' aria-current="page"' : ''}>${t(key)}</a>`).join('');
+  const nav = () => links.map(([k, h, key]) => `<a href="${root}${h}"${k === page ? ' aria-current="page"' : ''}>${T(key)}</a>`).join('');
   const globe = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
   let settings = null;
   // نصوص معدّلة من لوحة الإدارة: المحفوظة في المتصفح تُطبق فورًا، ثم تتحدث من الخادم
@@ -13,14 +15,14 @@
     const langs = Object.entries(I18N.LANGS).map(([k, v]) => `<li><button type="button" role="option" lang="${k}" data-lang="${k}" aria-selected="${k === I18N.lang}">${v.name}</button></li>`).join('');
     document.getElementById('header').innerHTML = `
       <div class="wrap bar">
-        <a class="brand" href="${root}index.html"><img src="${root}assets/logo.png" alt="${t('brand.full')}" width="165" height="44"></a>
-        <nav id="nav" aria-label="${t('brand')}">${nav()}</nav>
+        <a class="brand" href="${root}index.html"><img src="${root}assets/logo.png" alt="${T('brand.full')}" width="165" height="44"></a>
+        <nav id="nav" aria-label="${T('brand')}">${nav()}</nav>
         <div class="lang">
-          <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${t('lang')}">${globe}<span>${I18N.LANGS[I18N.lang].name}</span></button>
-          <ul class="lang-menu" role="listbox" aria-label="${t('lang')}">${langs}</ul>
+          <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${T('lang')}">${globe}<span>${I18N.LANGS[I18N.lang].name}</span></button>
+          <ul class="lang-menu" role="listbox" aria-label="${T('lang')}">${langs}</ul>
         </div>
-        <a class="btn small" href="${root}register.html">${t('cta.btn')}</a>
-        <button class="menu" aria-label="${t('menu')}" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
+        <a class="btn small" href="${root}register.html">${T('cta.btn')}</a>
+        <button class="menu" aria-label="${T('menu')}" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
       </div>`;
     const btn = document.querySelector('.menu');
     btn.addEventListener('click', () => btn.setAttribute('aria-expanded', document.getElementById('nav').classList.toggle('open')));
@@ -34,11 +36,11 @@
   function footer() {
     document.getElementById('footer').innerHTML = `
       <div class="wrap foot">
-        <div><img src="${root}assets/logo-light.png" alt="${t('brand.full')}" width="180"><p>${t('footer.tag')}</p></div>
-        <div><h3>${t('footer.links')}</h3>${nav()}<a href="${root}privacy.html">${t('footer.privacy')}</a></div>
-        <div><h3>${t('footer.contact')}</h3><div class="contact-list"></div><div class="social"></div><p data-when-empty data-i18n="contact.empty">${t('contact.empty')}</p></div>
+        <div><img src="${root}assets/logo-light.png" alt="${T('brand.full')}" width="180"><p>${T('footer.tag')}</p></div>
+        <div><h3>${T('footer.links')}</h3>${nav()}<a href="${root}privacy.html">${T('footer.privacy')}</a></div>
+        <div><h3>${T('footer.contact')}</h3><div class="contact-list"></div><div class="social"></div><p data-when-empty data-i18n="contact.empty">${T('contact.empty')}</p></div>
       </div>
-      <p class="copy">© ${new Date().getFullYear()} Rider Buy — ${t('footer.rights')}</p>`;
+      <p class="copy">© ${new Date().getFullYear()} Rider Buy — ${T('footer.rights')}</p>`;
   }
 
   function render() {
@@ -48,9 +50,9 @@
       return v?.visible && safeUrl(v.url) ? `<a class="chip ${k}" href="${esc(v.url)}" target="_blank" rel="noopener">${name}</a>` : '';
     }).join('');
     const items = [];
-    if (s.phone) items.push(`<p><b>${t('contact.phone')}</b><a dir="ltr" href="tel:${esc(s.phone.replace(/[^\d+]/g, ''))}">${esc(s.phone)}</a></p>`);
-    if (s.email) items.push(`<p><b>${t('contact.email')}</b><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p>`);
-    if (s.address) items.push(`<p><b>${t('contact.address')}</b><span>${esc(s.address)}</span></p>`);
+    if (s.phone) items.push(`<p><b>${T('contact.phone')}</b><a dir="ltr" href="tel:${esc(s.phone.replace(/[^\d+]/g, ''))}">${esc(s.phone)}</a></p>`);
+    if (s.email) items.push(`<p><b>${T('contact.email')}</b><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></p>`);
+    if (s.address) items.push(`<p><b>${T('contact.address')}</b><span>${esc(s.address)}</span></p>`);
     document.querySelectorAll('.social').forEach(e => e.innerHTML = social);
     document.querySelectorAll('.contact-list').forEach(e => e.innerHTML = items.join(''));
     document.querySelectorAll('[data-when-empty]').forEach(e => e.hidden = !!(social || items.length));
@@ -67,8 +69,8 @@
     document.querySelectorAll('[data-jobs]').forEach(box => {
       if (!jobs) { box.innerHTML = '<li class="card skeleton"></li>'.repeat(+box.dataset.limit || 2); return; }
       const list = jobs.slice(0, +box.dataset.limit || jobs.length);
-      box.innerHTML = list.length ? list.map((j, i) => `<li class="card job pop" style="--d:${i * 70}ms">${bag}<h3>${tr(j.title)}</h3>${j.description?.ar ? `<p>${tr(j.description)}</p>` : ''}${j.requirements?.ar ? `<p class="req"><b>${t('jobs.req')}</b> ${tr(j.requirements)}</p>` : ''}<a class="btn small" href="${root}register.html">${t('jobs.apply')}</a></li>`).join('')
-        : `<li class="empty-jobs">${t('jobs.empty')}</li>`;
+      box.innerHTML = list.length ? list.map((j, i) => `<li class="card job pop" style="--d:${i * 70}ms">${bag}<h3>${tr(j.title)}</h3>${j.description?.ar ? `<p>${tr(j.description)}</p>` : ''}${j.requirements?.ar ? `<p class="req"><b>${T('jobs.req')}</b> ${tr(j.requirements)}</p>` : ''}<a class="btn small" href="${root}register.html">${T('jobs.apply')}</a></li>`).join('')
+        : `<li class="empty-jobs">${T('jobs.empty')}</li>`;
     });
   }
 

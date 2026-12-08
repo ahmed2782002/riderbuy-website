@@ -177,6 +177,7 @@
     'e.image': ['تعذرت قراءة الصورة. جرّب صورة أخرى.', 'Could not read this image. Try another one.', 'यह फ़ोटो पढ़ी नहीं जा सकी। दूसरी फ़ोटो आज़माएं।', 'یہ تصویر پڑھی نہیں جا سکی۔ دوسری تصویر آزمائیں۔'],
     'e.required': ['هذا الحقل مطلوب', 'This field is required', 'यह फ़ील्ड ज़रूरी है', 'یہ خانہ ضروری ہے'],
     'e.name': ['اكتب الاسم بالكامل', 'Enter your full name', 'अपना पूरा नाम लिखें', 'اپنا پورا نام لکھیں'],
+    'e.chars': ['استخدم الحروف والأرقام فقط، بدون رموز', 'Use letters and numbers only, no symbols', 'केवल अक्षर और अंक लिखें, कोई चिह्न नहीं', 'صرف حروف اور اعداد لکھیں، کوئی علامت نہیں'],
     'e.phone': ['أدخل رقم جوال سعودي صحيح مثل 05XXXXXXXX', 'Enter a valid Saudi mobile number, e.g. 05XXXXXXXX', 'सही सऊदी मोबाइल नंबर दर्ज करें, जैसे 05XXXXXXXX', 'درست سعودی موبائل نمبر درج کریں، جیسے 05XXXXXXXX'],
     'e.whatsapp': ['أدخل رقم واتساب صحيح (05XXXXXXXX أو مع مفتاح الدولة)', 'Enter a valid WhatsApp number (05XXXXXXXX or with country code)', 'सही व्हाट्सऐप नंबर दर्ज करें (05XXXXXXXX या देश कोड के साथ)', 'درست واٹس ایپ نمبر درج کریں (05XXXXXXXX یا ملک کے کوڈ کے ساتھ)'],
     'e.age': ['يجب أن يكون العمر بين 18 و75 سنة', 'Age must be between 18 and 75', 'उम्र 18 से 75 वर्ष के बीच होनी चाहिए', 'عمر 18 سے 75 سال کے درمیان ہونی چاہیے'],
@@ -251,11 +252,15 @@
     if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', v);
     return s;
   };
-  const name = ar => lang === 'ar' ? ar : (NAMES[ar]?.[ORDER.indexOf(lang) - 1] || ar);
+  // نص فيه رابط (مثل الموافقة على السياسة): كل شيء يُعرض كنص عادي ما عدا رابط صفحة الخصوصية فقط
+  const safeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+    .replace(/&lt;a href=&quot;privacy\.html&quot;(?: target=&quot;_blank&quot;)?&gt;/g, '<a href="privacy.html" target="_blank" rel="noopener">')
+    .replace(/&lt;\/a&gt;/g, '</a>');
+  const name = ar =>lang === 'ar' ? ar : (NAMES[ar]?.[ORDER.indexOf(lang) - 1] || ar);
 
   function apply(scope = document) {
     scope.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = t(e.dataset.i18n); });
-    scope.querySelectorAll('[data-i18n-html]').forEach(e => { e.innerHTML = t(e.dataset.i18nHtml); });
+    scope.querySelectorAll('[data-i18n-html]').forEach(e => { e.innerHTML = safeHtml(t(e.dataset.i18nHtml)); });
     scope.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
     scope.querySelectorAll('[data-i18n-alt]').forEach(e => { e.alt = t(e.dataset.i18nAlt); });
     scope.querySelectorAll('[data-i18n-aria]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.i18nAria)); });

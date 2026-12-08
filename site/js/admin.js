@@ -150,8 +150,11 @@
     waNotify(); $('dlg').showModal(); $('dlg').scrollTop = 0;
     $('note-form').onsubmit = guard(async ev => {
       ev.preventDefault();
-      const t = ev.target.querySelector('textarea'), body = t.value.trim(); if (!body) return;
-      await api('/rest/v1/application_notes', { method: 'POST', body: { application_id: current.id, body } });
+      const t = ev.target.querySelector('textarea'), btn = ev.target.querySelector('button'), body = t.value.trim();
+      if (!body || btn.disabled) return;
+      btn.disabled = true; // يمنع إضافة نفس الملاحظة مرتين
+      try { await api('/rest/v1/application_notes', { method: 'POST', body: { application_id: current.id, body } }); }
+      finally { btn.disabled = false; }
       t.value = ''; await notes(); toast('تمت إضافة الملاحظة');
     });
     await notes();
@@ -224,6 +227,8 @@
     }
     const cities = [...new Set(el.cities.value.split('\n').map(s => s.trim()).filter(Boolean))];
     if (!cities.length) return toast('أضف مدينة واحدة على الأقل', true);
+    const badCity = cities.find(c => !/^[\p{L}\p{M} .-]{2,50}$/u.test(c));
+    if (badCity) return toast(`اسم المدينة "${badCity}" يجب أن يكون حروفًا فقط بدون أرقام أو رموز`, true);
     const data = { phone: el.phone.value.trim(), email: el.email.value.trim(), address: el.address.value.trim(), social, cities };
     const r = await api('/rest/v1/site_settings?id=eq.1', { method: 'PATCH', body: { data }, headers: { Prefer: 'return=representation' } });
     if (!r?.length) throw new Error('NOT_UPDATED');

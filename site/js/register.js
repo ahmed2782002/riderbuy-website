@@ -45,6 +45,21 @@
   const saPhone = s => { const m = digits(s).match(/^(?:\+966|00966|966|0)?(5\d{8})$/); return m ? '+966' + m[1] : null; };
   const anyPhone = s => saPhone(s) || (/^(\+|00)[1-9]\d{8,14}$/.test(digits(s)) ? digits(s).replace(/^00/, '+') : null);
 
+  // الخانات للكتابة فقط: لا رموز برمجية (< > { } ; = ...). نفس القيود مطبقة في قاعدة البيانات
+  const NAME_OK = /^[\p{L}\p{M} .-]+$/u;             // حروف أي لغة + مسافة . -
+  const CAR_OK = /^[\p{L}\p{M}\p{N} .\/-]+$/u;       // حروف وأرقام + مسافة . / -
+  const FILTERS = {
+    full_name: /[^\p{L}\p{M} .-]/gu,
+    car_type: /[^\p{L}\p{M}\p{N} .\/-]/gu,
+    phone: /[^\d٠-٩۰-۹+\s()-]/g, whatsapp: /[^\d٠-٩۰-۹+\s()-]/g, car_year: /[^\d٠-٩۰-۹]/g
+  };
+  form.addEventListener('input', e => {
+    const re = FILTERS[e.target.name]; if (!re) return;
+    const v = e.target.value.replace(re, '');
+    if (v !== e.target.value) e.target.value = v;
+  });
+  ['phone', 'whatsapp'].forEach(n => { $(n).maxLength = 20; });
+
   // يتحقق من محتوى الملف الفعلي وليس من امتداده فقط
   async function sniff(file) {
     const b = new Uint8Array(await file.slice(0, 8).arrayBuffer());
@@ -194,7 +209,8 @@
       } else {
         const v = input.value.trim();
         if (!v) msg = 'e.required';
-        else if (name === 'full_name' && (v.length < 5 || v.split(/\s+/).length < 2)) msg = 'e.name';
+        else if ((name === 'full_name' && !NAME_OK.test(v)) || (name === 'car_type' && !CAR_OK.test(v))) msg = 'e.chars';
+        else if (name === 'full_name' &&(v.length < 5 || v.split(/\s+/).length < 2)) msg = 'e.name';
         else if (name === 'phone' && !saPhone(v)) msg = 'e.phone';
         else if (name === 'whatsapp' && !anyPhone(v)) msg = 'e.whatsapp';
         else if (name === 'birth_date' && (v > input.max || v < input.min)) msg = 'e.age';
@@ -273,7 +289,7 @@
       ok.hidden = false; ok.scrollIntoView({ block: 'center', behavior: 'smooth' }); ok.focus({ preventScroll: true });
     } catch (e) {
       const code = ['DUPLICATE', 'RATE_LIMIT', 'BAD_TICKET', 'NETWORK', 'NOT_CONFIGURED'].find(k => e.message.includes(k));
-      show(code ? 'm.' + code : 'm.generic');
+      show(code ? 'm.' + code : /check constraint|INVALID:/.test(e.message) ? 'e.fields' : 'm.generic');
       alertBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } finally {
       overlay.hidden = true; document.body.classList.remove('is-sending');

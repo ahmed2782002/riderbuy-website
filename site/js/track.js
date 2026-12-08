@@ -46,14 +46,16 @@
   }
   document.addEventListener('rb:lang', () => { setMode(mode); if (alertKey) show(alertKey); render(); });
 
+  let busy = false; // يمنع إرسال البحث أكثر من مرة في نفس الوقت
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (busy) return;
     show(''); data = null; render();
     const phone = saPhone($('phone').value);
     const code = $('code').value.trim().toUpperCase(), birth = $('birth').value;
     if (!phone) { show('e.phone'); $('phone').focus(); return; }
     if (mode === 'code' ? !/^[0-9A-F]{8}$/.test(code) : !birth) { show('e.track'); (mode === 'code' ? $('code') : $('birth')).focus(); return; }
-    submit.disabled = true; submit.classList.add('loading');
+    busy = true; submit.disabled = true; submit.classList.add('loading');
     try {
       data = await RB.request('/rest/v1/rpc/track_application', { method: 'POST',
         body: { p_phone: phone, p_code: mode === 'code' ? code : null, p_birth: mode === 'birth' ? birth : null } });
@@ -64,7 +66,7 @@
     } catch (err) {
       const k = ['RATE_LIMIT', 'NETWORK', 'NOT_CONFIGURED'].find(x => err.message.includes(x));
       show(k ? 'm.' + k : 'm.generic');
-    } finally { submit.disabled = false; submit.classList.remove('loading'); }
+    } finally { busy = false; submit.disabled = false; submit.classList.remove('loading'); }
   });
   // نفس الجهاز الذي قدّم منه: تظهر الحالة مباشرة
   if (saPhone($('phone').value) && /^[0-9A-F]{8}$/.test($('code').value)) form.requestSubmit();

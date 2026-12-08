@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const S = new URL('./site/', import.meta.url);
+// سياسة الحماية من XSS: لا يعمل أي سكربت إلا ملفات الموقع نفسه (GitHub Pages لا يقرأ ملف _headers)
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'";
 const ctx = {
   window: {}, navigator: { languages: [] }, localStorage: { getItem: () => 'ar', setItem() {} },
   setTimeout() {}, requestAnimationFrame() {}, CustomEvent: class {},
@@ -36,7 +38,9 @@ function page(name, key, title, body, { extra = '', abs = false, head = '' } = {
   writeFileSync(new URL(name, S), `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">${abs ? '\n<base href="/">' : ''}
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">${abs ? '\n<base href="/">' : ''}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f1f38">
 <title>${ar(title)} | ${ar('brand.full')}</title>
