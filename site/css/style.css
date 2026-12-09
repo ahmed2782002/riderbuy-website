@@ -492,3 +492,4 @@ body.is-sending{overflow:hidden}
 /* الهيدر بعد إضافة رابط الشكاوي: زر التسجيل في سطر واحد، والقائمة تضيق قبل التحول لقائمة الجوال */
 .bar>.btn{white-space:nowrap;flex:none}
 @media(min-width:1101px) and (max-width:1320px){nav a{padding:9px 8px;font-size:.95rem}.bar{gap:10px}.brand img{width:140px}}
+#contact{scroll-margin-top:90px}

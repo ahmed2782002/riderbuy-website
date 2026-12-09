@@ -4,7 +4,7 @@
   const T = (k, v) => RB.esc(t(k, v));
   const page = document.body.dataset.page;
   const root = ''; // صفحة 404 فيها <base>، فالروابط النسبية تعمل في كل الصفحات
-  const links = [['index', 'index.html', 'nav.home'], ['jobs', 'jobs.html', 'nav.jobs'], ['register', 'register.html', 'nav.register'], ['track', 'track.html', 'nav.track'], ['complaints', 'complaints.html', 'nav.complaints'], ['about', 'about.html', 'nav.about'], ['contact', 'contact.html', 'nav.contact']];
+  const links = [['index', 'index.html', 'nav.home'], ['jobs', 'jobs.html', 'nav.jobs'], ['register', 'register.html', 'nav.register'], ['track', 'track.html', 'nav.track'], ['complaints', 'complaints.html', 'nav.complaints'], ['about', 'about.html', 'nav.about']];
   const nav = () => links.map(([k, h, key]) => `<a href="${root}${h}"${k === page ? ' aria-current="page"' : ''}>${T(key)}</a>`).join('');
   const globe = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
   let settings = null;

@@ -18,6 +18,19 @@
   el.full_name.addEventListener('input', e => { const v = e.target.value.replace(/[^\p{L}\p{M} .-]/gu, ''); if (v !== e.target.value) e.target.value = v; });
   el.message.addEventListener('input', () => { count.textContent = el.message.value.length + ' / 1000'; });
 
+  // الأقسام اللي فيها أكثر من مسؤول (زي هنقرستيشن): العميل يختار الشخص. الأسماء من قاعدة البيانات
+  const personField = document.getElementById('c-person-field');
+  let people = [];
+  function fillPeople() {
+    const list = people.filter(p => p.department === el.department.value), keep = el.assigned_to.value;
+    personField.hidden = !list.length;
+    el.assigned_to.innerHTML = `<option value="">${RB.esc(t('cmp.person_ph'))}</option>` + list.map(p => `<option value="${+p.id}">${RB.esc(p.name)}</option>`).join('');
+    if (list.some(p => String(p.id) === keep)) el.assigned_to.value = keep;
+    if (!list.length) setError('assigned_to', '');
+  }
+  el.department.addEventListener('change', fillPeople);
+  if (RB.configured) RB.request('/rest/v1/rpc/department_people', { method: 'POST', body: {} }).then(r => { people = r || []; fillPeople(); }).catch(() => {});
+
   function setError(name, key) {
     const field = (form.querySelector(`[name=${name}]`)).closest('.field');
     field.classList.toggle('invalid', !!key);
@@ -29,6 +42,7 @@
   document.addEventListener('rb:lang', () => {
     form.querySelectorAll('.err').forEach(e => { e.textContent = e.dataset.key ? t(e.dataset.key) : ''; });
     if (alertBox.dataset.key) show(alertBox.dataset.key);
+    fillPeople();
   });
   form.addEventListener('input', e => { const f = e.target.closest('.field'); if (f?.classList.contains('invalid') && e.target.name) setError(e.target.name, ''); });
   form.addEventListener('change', e => { const f = e.target.closest('.field'); if (f?.classList.contains('invalid') && e.target.name) setError(e.target.name, ''); });
@@ -40,12 +54,13 @@
       phone: !el.phone.value ? 'e.required' : !saPhone(el.phone.value) ? 'e.phone' : '',
       department: el.department.value ? '' : 'e.dept',
       kind: el.kind.value ? '' : 'e.kind',
+      assigned_to: personField.hidden || el.assigned_to.value ? '' : 'e.person',
       message: msg.length < 10 || msg.length > 1000 || /[<>]/.test(msg) ? 'e.msg' : ''
     };
     Object.entries(errs).forEach(([k, v]) => setError(k, v));
     const first = Object.keys(errs).find(k => errs[k]);
     if (first) { (form.querySelector(`[name=${first}]`)).focus(); return null; }
-    return { full_name: name, phone: saPhone(el.phone.value), department: el.department.value, kind: el.kind.value, message: msg };
+    return { full_name: name, phone: saPhone(el.phone.value), department: el.department.value, kind: el.kind.value, message: msg, ...(personField.hidden ? {} : { assigned_to: el.assigned_to.value }) };
   }
 
   let busy = false;
@@ -66,13 +81,13 @@
       success.scrollIntoView({ block: 'center', behavior: 'smooth' }); success.focus({ preventScroll: true });
     } catch (err) {
       const inv = /INVALID:(\w+)/.exec(err.message);
-      if (inv && el[inv[1]]) { setError(inv[1], inv[1] === 'phone' ? 'e.phone' : inv[1] === 'message' ? 'e.msg' : inv[1] === 'full_name' ? 'e.cname' : 'e.required'); show('e.fields'); }
+      if (inv && el[inv[1]]) { setError(inv[1], inv[1] === 'phone' ? 'e.phone' : inv[1] === 'message' ? 'e.msg' : inv[1] === 'full_name' ? 'e.cname' : inv[1] === 'assigned_to' ? 'e.person' : 'e.required'); show('e.fields'); }
       else { const k = ['RATE_LIMIT', 'NETWORK', 'NOT_CONFIGURED'].find(x => err.message.includes(x)); show(k ? 'm.' + k : 'm.cmp_generic'); }
     } finally { busy = false; submit.disabled = false; submit.classList.remove('loading'); }
   });
 
   document.getElementById('c-again').onclick = () => {
-    form.reset(); count.textContent = '0 / 1000'; success.hidden = true; form.hidden = false; el.full_name.focus();
+    form.reset(); fillPeople(); count.textContent = '0 / 1000'; success.hidden = true; form.hidden = false; el.full_name.focus();
   };
   if (!RB.configured) show('m.NOT_CONFIGURED');
 })();

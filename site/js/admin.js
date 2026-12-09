@@ -385,7 +385,10 @@
   const C_KIND = { complaint: 'شكوى', question: 'استفسار' };
   const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance'];
   const deptName = d => DEF['dep.' + d]?.[0] || d;
-  let complaints = [], cur = null, cTimer = null;
+  let complaints = [], cur = null, cTimer = null, staff = [];
+  // اسم المسؤول الموجّهة له الشكوى (المدير يقرأ كل المسؤولين، والمسؤول يقرأ نفسه فقط)
+  const personName = id => staff.find(x => x.id == id)?.display_name || '';
+  const peopleOf = d => staff.filter(x => x.department === d && x.display_name);
   function cSetup() {
     const mine = access.admin ? DEPTS : DEPTS.filter(d => access.departments.includes(d));
     $('c-fdept').innerHTML = (mine.length > 1 ? '<option value="">كل الأقسام</option>' : '') + mine.map(d => `<option value="${d}">${esc(deptName(d))}</option>`).join('');
@@ -399,6 +402,7 @@
       const part = await api(`/rest/v1/complaints?select=*&order=ref_no.desc&limit=1000&offset=${from}`);
       all.push(...part); if (part.length < 1000) break;
     }
+    staff = await api('/rest/v1/department_staff?select=id,department,display_name&order=id.asc').catch(() => []);
     complaints = all; cRender();
   }
   function cFiltered() {
@@ -418,7 +422,7 @@
     const list = cFiltered();
     $('c-rows').innerHTML = list.map(c => `<tr>
       <td data-l="رقم الشكوى">${c.ref_no}</td><td data-l="الاسم">${esc(c.full_name)}</td><td data-l="الجوال"><bdi dir="ltr">${esc(local(c.phone))}</bdi></td>
-      <td data-l="القسم">${esc(deptName(c.department))}</td><td data-l="النوع"><span class="badge kind">${C_KIND[c.kind]}</span></td>
+      <td data-l="القسم">${esc(deptName(c.department))}${personName(c.assigned_to) ? `<br><small>${esc(personName(c.assigned_to))}</small>` : ""}</td><td data-l="النوع"><span class="badge kind">${C_KIND[c.kind]}</span></td>
       <td data-l="التاريخ">${date(c.created_at)}</td><td data-l="الحالة"><span class="badge ${c.status}">${C_STATUS[c.status]}</span></td>
       <td><button class="btn small" data-cid="${c.id}">التفاصيل</button></td></tr>`).join('');
     $('c-empty').hidden = !!list.length;
@@ -428,7 +432,7 @@
   $('c-refresh').onclick = guard(async () => { await cLoad(); toast('تم التحديث'); });
 
   const cFields = c => [['رقم الشكوى', c.ref_no], ['التاريخ', date(c.created_at)], ['القسم', deptName(c.department)], ['النوع', C_KIND[c.kind]],
-    ['الحالة', C_STATUS[c.status]], ['الاسم', c.full_name], ['الجوال', local(c.phone)], ['كود المتابعة', c.track_code]];
+    ['الحالة', C_STATUS[c.status]], ['المسؤول', personName(c.assigned_to) || '—'], ['الاسم', c.full_name], ['الجوال', local(c.phone)], ['كود المتابعة', c.track_code]];
   function cWa() {
     const a = $('c-wa'); if (!a || !cur) return;
     const tpl = k => texts[k]?.ar || DEF[k][0];
@@ -448,6 +452,7 @@
       <div class="row"><button class="btn small" data-cset="in_progress">قيد المعالجة</button><button class="btn small ok" data-cset="resolved">تم الحل</button></div>
       <label class="row">تعديل الحالة <select id="c-status">${Object.entries(C_STATUS).map(([k, v]) => `<option value="${k}"${k === c.status ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       ${access.admin ? `<label class="row">تحويل لقسم آخر <select id="c-move">${DEPTS.map(d => `<option value="${d}"${d === c.department ? ' selected' : ''}>${esc(deptName(d))}</option>`).join('')}</select></label>` : ''}
+      ${access.admin && peopleOf(c.department).length > 1 ? `<label class="row">توجيه لمسؤول آخر <select id="c-person">${peopleOf(c.department).map(p => `<option value="${p.id}"${p.id == c.assigned_to ? ' selected' : ''}>${esc(p.display_name)}</option>`).join('')}</select></label>` : ''}
       <h3>ملاحظات داخلية</h3>
       <ul id="c-notes"></ul>
       <form id="c-note-form"><textarea required maxlength="2000" rows="3" aria-label="ملاحظة جديدة" placeholder="أضف ملاحظة…"></textarea><button class="btn small">إضافة الملاحظة</button></form>
@@ -492,6 +497,9 @@
     if (e.target.id === 'c-move' && e.target.value !== cur.department) {
       if (!confirm('تحويل الشكوى إلى قسم ' + deptName(e.target.value) + '؟')) { e.target.value = cur.department; return; }
       await cUpdate({ department: e.target.value }, 'تم تحويل الشكوى إلى ' + deptName(e.target.value));
+    }
+    if (e.target.id === 'c-person' && e.target.value != cur.assigned_to) {
+      await cUpdate({ assigned_to: +e.target.value }, 'تم توجيه الشكوى إلى ' + personName(e.target.value));
     }
   }));
   $('c-close').onclick = () => $('c-dlg').close();

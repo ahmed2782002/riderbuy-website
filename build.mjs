@@ -190,6 +190,7 @@ ${tx('cmp.success', 'h2')}<p class="ref">${tx('cmp.ref')}: <b id="c-ref" dir="lt
 ${cfield('c-name', 'cmp.name', '<input id="c-name" name="full_name" autocomplete="name" maxlength="100">')}
 ${cfield('c-phone', 'f.phone', '<input id="c-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr">')}
 ${cfield('c-dept', 'cmp.dept', `<select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">${ar('cmp.dept_ph')}</option>${DEPTS.map(d => `<option value="${d}" data-i18n="dep.${d}">${ar('dep.' + d)}</option>`).join('')}</select>`)}
+<div class="field" id="c-person-field" hidden><label for="c-person" data-i18n="cmp.person">${ar('cmp.person')}</label><select id="c-person" name="assigned_to"></select></div>
 <div class="field"><span class="label" id="l-kind" data-i18n="cmp.kind">${ar('cmp.kind')}</span><div class="choices" role="radiogroup" aria-labelledby="l-kind"><label><input type="radio" name="kind" value="complaint"> ${tx('cmp.complaint')}</label><label><input type="radio" name="kind" value="question"> ${tx('cmp.question')}</label></div></div>
 ${cfield('c-msg', 'cmp.msg', `<textarea id="c-msg" name="message" rows="6" maxlength="1000" data-i18n-ph="cmp.msg_ph" placeholder="${ar('cmp.msg_ph')}"></textarea><small class="counter" id="c-count" dir="ltr">0 / 1000</small>`, ' wide')}
 </div>
@@ -200,10 +201,11 @@ ${cfield('c-msg', 'cmp.msg', `<textarea id="c-msg" name="message" rows="6" maxle
 
 page('about.html', 'about', 'about.title', pageHead('about.title', 'about.sub') + `
 <section><div class="wrap narrow prose">${tx('about.p1', 'p', 'class="lead-dark"')}${tx('about.p2', 'p')}</div></section>
-<section class="alt"><div class="wrap"><ul class="grid features">${features.map(([i, a, b]) => `<li class="card">${icon(ICONS[i])}${tx(a, 'h3')}${tx(b, 'p')}</li>`).join('')}</ul></div></section>${cta}`);
+<section class="alt"><div class="wrap"><ul class="grid features">${features.map(([i, a, b]) => `<li class="card">${icon(ICONS[i])}${tx(a, 'h3')}${tx(b, 'p')}</li>`).join('')}</ul></div></section>
+<section id="contact"><div class="wrap narrow">${heading('contact.title', 'contact.sub')}<div class="panel-card">${tx('contact.empty', 'p', 'data-when-empty')}<div class="contact-list"></div>${tx('contact.social', 'h2')}<div class="social"></div></div></div></section>${cta}`);
 
-page('contact.html', 'contact', 'contact.title', pageHead('contact.title', 'contact.sub') + `
-<section><div class="wrap narrow"><div class="panel-card">${tx('contact.empty', 'p', 'data-when-empty')}<div class="contact-list"></div>${tx('contact.social', 'h2')}<div class="social"></div></div></div></section>`);
+// "تواصل معنا" اتدمجت في صفحة "من نحن": الرابط القديم يحوّل لها
+page('contact.html', 'about', 'contact.title', `<section><div class="wrap center"><a class="btn" href="about.html#contact">${tx('contact.title')}</a></div></section>`, { head: '\n<meta http-equiv="refresh" content="0; url=about.html#contact">' });
 
 page('privacy.html', 'privacy', 'footer.privacy', pageHead('footer.privacy', 'priv.sub') + `
 <section><div class="wrap narrow prose">
