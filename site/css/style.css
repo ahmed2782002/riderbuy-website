@@ -493,3 +493,12 @@ body.is-sending{overflow:hidden}
 .bar>.btn{white-space:nowrap;flex:none}
 @media(min-width:1101px) and (max-width:1320px){nav a{padding:9px 8px;font-size:.95rem}.bar{gap:10px}.brand img{width:140px}}
 #contact{scroll-margin-top:90px}
+/* شاشة تحميل لوحة الإدارة */
+.boot{display:none;background:#0b1628e6}
+.is-loading .boot{display:grid}
+.is-loading body{overflow:hidden}
+.boot .sending-card{padding-top:22px}
+.boot-logo{height:38px;margin:0 auto 4px}
+.boot .sending-bar span{width:40%;animation:flow 1.5s linear infinite,boot-bar 1.4s ease-in-out infinite}
+@keyframes boot-bar{0%{transform:translateX(160%)}100%{transform:translateX(-260%)}}
+@media (prefers-reduced-motion:reduce){.boot .sending-bar span{animation:none;width:100%}}

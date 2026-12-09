@@ -42,7 +42,14 @@
 
   // يعرض اللوحة فورًا ويحمّل كل البيانات في نفس الوقت
   // المدير العام: كل التبويبات. مسؤول القسم: تبويب الشكاوي فقط
+  // شاشة تحميل رايدر باي لحد ما البيانات توصل
+  const busy = on => document.documentElement.classList.toggle('is-loading', on);
+
   async function open() {
+    busy(true);
+    try { await openData(); } finally { busy(false); }
+  }
+  async function openData() {
     access = await api('/rest/v1/rpc/my_access', { method: 'POST', body: {} });
     if (!access?.admin && !access?.departments?.length) return logout('هذا الحساب لا يملك صلاحية الدخول للوحة.');
     $('login').hidden = true; $('app').hidden = false;
@@ -58,13 +65,14 @@
     const f = e.target, b = f.querySelector('button');
     b.disabled = true; $('login-error').textContent = '';
     try {
+      busy(true);
       save(await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: f.email.value.trim(), password: f.password.value } }));
       f.password.value = '';
       await open();
     } catch (err) {
       $('login-error').textContent = err.message === 'NOT_CONFIGURED' ? 'لم يتم ربط الموقع بقاعدة البيانات (js/config.js).'
         : err.message === 'NETWORK' ? 'تعذر الاتصال بالخادم.' : 'بيانات الدخول غير صحيحة.';
-    } finally { b.disabled = false; }
+    } finally { b.disabled = false; busy(false); }
   });
   $('logout').onclick = () => logout();
 
@@ -522,5 +530,5 @@
   }
 
   if (session) open().catch(e => { if (e.message !== 'AUTH') logout('تعذر تحميل البيانات. سجّل الدخول من جديد.'); });
-  else document.documentElement.classList.remove('has-session');
+  else document.documentElement.classList.remove('has-session', 'is-loading');
 })();
