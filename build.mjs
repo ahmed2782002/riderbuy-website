@@ -2,6 +2,7 @@
 // النصوص في site/js/i18n.js، والصفحات تحمل مفاتيح data-i18n مع النص العربي كنص افتراضي.
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 
 const S = new URL('./site/', import.meta.url);
 // سياسة الحماية من XSS: لا يعمل أي سكربت إلا ملفات الموقع نفسه (GitHub Pages لا يقرأ ملف _headers)
@@ -214,4 +215,12 @@ ${tx('priv.h5', 'h2')}<ul>${[1, 2, 3].map(i => tx('priv.l' + i, 'li')).join('')}
 </div></section>`);
 
 page('404.html', '404', 'nf.title', pageHead('nf.title', 'nf.sub') + `<section><div class="wrap center"><a class="btn" href="index.html">${tx('reg.back')}</a></div></section>`, { abs: true });
+// رقم نسخة لكل ملف js/css (من محتواه): بعد أي تحديث يحمّل المتصفح الملف الجديد فورًا بدل النسخة المخزنة
+const ver = f => { try { return createHash('sha1').update(readFileSync(new URL(f, S))).digest('hex').slice(0, 8); } catch { return ''; } };
+const PAGES = ['index', 'jobs', 'register', 'track', 'complaints', 'about', 'contact', 'privacy', '404', 'admin'].map(n => n + '.html');
+for (const name of PAGES) {
+  const file = new URL(name, S), html = readFileSync(file, 'utf8');
+  const out = html.replace(/((?:src|href)="\/?)((?:js|css)\/[\w.-]+\.(?:js|css))(?:\?v=\w+)?"/g, (m, pre, f) => { const v = ver(f); return v ? pre + f + '?v=' + v + '"' : m; });
+  if (out !== html) writeFileSync(file, out);
+}
 console.log('pages built');
