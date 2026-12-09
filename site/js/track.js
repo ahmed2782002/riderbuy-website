@@ -8,7 +8,7 @@
   const submit = form.querySelector('[type=submit]');
   const sub = document.querySelector('.page-head p');
   const tabs = form.querySelectorAll('.track-tabs [data-type]');
-  let data = null, alertKey = '', type = new URLSearchParams(location.search).get('type') === 'complaint' ? 'complaint' : 'app';
+  let data = null, alertKey = '', asked = null, rateKey = '', rateStars = 0, rateText = '', type = new URLSearchParams(location.search).get('type') === 'complaint' ? 'complaint' : 'app';
 
   // الأرقام العربية/الفارسية تتحول لإنجليزية، وأي شيء غير رقم يُحذف
   const onlyDigits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
@@ -28,7 +28,7 @@
   $('code').addEventListener('input', e => { const v = cleanCode(e.target.value); if (v !== e.target.value) e.target.value = v; });
 
   const show = key => { alertKey = key; alertBox.textContent = key ? t(key) : ''; alertBox.hidden = !key; };
-  const date = s => new Date(s).toLocaleDateString(I18N.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : I18N.lang, { timeZone: 'Asia/Riyadh', year: 'numeric', month: 'long', day: 'numeric' });
+  const date = s => new Date(s).toLocaleDateString(I18N.lang === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : I18N.lang + '-u-nu-latn', { timeZone: 'Asia/Riyadh', year: 'numeric', month: 'long', day: 'numeric' });
 
   // تبديل النوع: يملأ الخانات من البيانات المحفوظة على نفس الجهاز
   function setType(next, fill = true) {
@@ -55,8 +55,47 @@
       <div class="st-icon" aria-hidden="true"></div>
       <h2>${esc(t(T.st + data.status))}</h2>
       <ol class="stepper">${T.steps.map((k, i) => `<li class="${i + 1 < n ? 'done' : i + 1 === n ? 'now' : ''}"><span>${i + 1}</span>${esc(t(k))}</li>`).join('')}</ol>
-      <dl><div><dt>${esc(t(T.ref))}</dt><dd dir="ltr">#${esc(data.ref)}</dd></div><div><dt>${esc(t('track.date'))}</dt><dd>${esc(date(data.created_at))}</dd></div>${extra}</dl>`;
+      <dl><div><dt>${esc(t(T.ref))}</dt><dd dir="ltr">#${esc(data.ref)}</dd></div><div><dt>${esc(t('track.date'))}</dt><dd>${esc(date(data.created_at))}</dd></div>${extra}</dl>${rateHtml()}`;
     result.hidden = false;
+    bindRate();
+  }
+  // تقييم الشكوى بعد حلها: نجوم + وصف، ويروح للمدير الأساسي
+  const starsView = n => '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>';
+  function rateHtml() {
+    if (type !== 'complaint' || data.status !== 'resolved') return '';
+    const esc = RB.esc;
+    if (data.rated) return `<p class="rate-done">${esc(t('rate.thanks'))} <span class="stars-static" aria-label="${esc(t('rate.star', { n: data.rated }))}">${starsView(data.rated)}</span></p>`;
+    return `<form class="rate-box" id="rate" novalidate>
+      <h3>${esc(t('rate.title'))}</h3><p>${esc(t('rate.sub'))}</p>
+      <fieldset class="stars" role="radiogroup" aria-label="${esc(t('rate.stars'))}">${[1, 2, 3, 4, 5].map(n => `<label class="${n <= rateStars ? 'on' : ''}"><input type="radio" name="stars" value="${n}"${n === rateStars ? ' checked' : ''}><span aria-hidden="true">★</span><span class="sr">${esc(t('rate.star', { n }))}</span></label>`).join('')}</fieldset>
+      <div class="field"><label for="r-comment">${esc(t('rate.comment'))}</label><textarea id="r-comment" name="comment" rows="3" maxlength="500" placeholder="${esc(t('rate.comment_ph'))}">${esc(rateText)}</textarea></div>
+      <div class="alert" role="alert"${rateKey ? '' : ' hidden'}>${esc(rateKey ? t(rateKey) : '')}</div>
+      <button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span><span class="label">${esc(t('rate.submit'))}</span></button></form>`;
+  }
+  function bindRate() {
+    const f = document.getElementById('rate'); if (!f) return;
+    const paint = n => f.querySelectorAll('.stars label').forEach((l, i) => l.classList.toggle('on', i < n));
+    f.addEventListener('change', e => { if (e.target.name === 'stars') { rateStars = +e.target.value; paint(rateStars); } });
+    f.querySelectorAll('.stars label').forEach((l, i) => { l.onmouseenter = () => paint(i + 1); l.onmouseleave = () => paint(rateStars); });
+    f.elements.comment.addEventListener('input', e => { rateText = e.target.value; });
+    const say = k => { rateKey = k; const a = f.querySelector('.alert'); a.textContent = k ? t(k) : ''; a.hidden = !k; };
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = f.querySelector('[type=submit]'); if (btn.disabled) return;
+      const comment = f.elements.comment.value.trim();
+      if (!rateStars) return say('e.stars');
+      if (comment.length > 500 || /[<>]/.test(comment)) return say('e.rate_comment');
+      say(''); btn.disabled = true; btn.classList.add('loading');
+      try {
+        await RB.request('/rest/v1/rpc/rate_complaint', { method: 'POST', body: { p_phone: asked.phone, p_code: asked.code, p_stars: rateStars, p_comment: comment } });
+        data.rated = rateStars; rateText = ''; render();
+      } catch (err) {
+        if (err.message.includes('ALREADY_RATED')) { data.rated = data.rated || rateStars; return render(); }
+        const k = err.message.includes('INVALID:comment') ? 'e.rate_comment' : err.message.includes('INVALID:stars') ? 'e.stars'
+          : ['RATE_LIMIT', 'NETWORK', 'NOT_CONFIGURED'].find(x => err.message.includes(x));
+        say(k ? (k.startsWith('e.') ? k : 'm.' + k) : 'm.generic');
+      } finally { btn.disabled = false; btn.classList.remove('loading'); }
+    });
   }
   document.addEventListener('rb:lang', () => { setType(type, false); if (alertKey) show(alertKey); render(); });
 
@@ -73,6 +112,7 @@
     try {
       data = await RB.request('/rest/v1/rpc/' + T.rpc, { method: 'POST', body: { p_phone: phone, p_code: code } });
       if (!data) return show(T.notFound);
+      asked = { phone, code }; rateKey = ''; rateStars = 0; rateText = '';
       try { localStorage.setItem(T.store, JSON.stringify({ phone: raw, code })); } catch {}
       render();
       result.scrollIntoView({ block: 'center', behavior: 'smooth' }); result.focus({ preventScroll: true });

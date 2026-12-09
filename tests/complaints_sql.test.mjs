@@ -7,10 +7,10 @@ const R = fileURLToPath(new URL('../', import.meta.url));
 const db = new PGlite();
 const run = async f => { try { await db.exec(r(R + f, 'utf8')); } catch (e) { console.log('LOAD FAIL', f, e.message); process.exit(1); } };
 await run('tests/supabase_stub.sql');
-for (const f of ['schema.sql', '002_doc_backs_and_jobs.sql', '003_faqs_and_texts.sql', '004_tracking.sql', '005_input_hardening.sql', '006_track_code_only.sql', '007_complaints.sql', '008_complaint_assignee.sql']) await run('supabase/' + f);
-const U = { admin: '00000000-0000-0000-0000-000000000001', keeta: '00000000-0000-0000-0000-00000000000a', hs1: '00000000-0000-0000-0000-00000000000b', hs2: '00000000-0000-0000-0000-00000000000c', nobody: '00000000-0000-0000-0000-00000000000d' };
-await db.exec(`insert into auth.users values ${Object.entries(U).map(([k, v]) => `('${v}','${k}@gmail.com')`).join(',')};
-  insert into public.admins values ('${U.admin}');
+for (const f of ['schema.sql', '002_doc_backs_and_jobs.sql', '003_faqs_and_texts.sql', '004_tracking.sql', '005_input_hardening.sql', '006_track_code_only.sql', '007_complaints.sql', '008_complaint_assignee.sql', '009_complaint_ratings.sql']) await run('supabase/' + f);
+const U = { admin: '00000000-0000-0000-0000-000000000001', keeta: '00000000-0000-0000-0000-00000000000a', hs1: '00000000-0000-0000-0000-00000000000b', hs2: '00000000-0000-0000-0000-00000000000c', nobody: '00000000-0000-0000-0000-00000000000d', owner: '00000000-0000-0000-0000-00000000000e' };
+await db.exec(`insert into auth.users values ${Object.entries(U).map(([k, v]) => `('${v}','${k === 'owner' ? 'MrMody572002' : k}@gmail.com')`).join(',')};
+  insert into public.admins values ('${U.admin}'), ('${U.owner}');
   insert into public.department_staff (user_id, department, display_name) values ('${U.keeta}','keeta',null),('${U.hs1}','hungerstation','HS One'),('${U.hs2}','hungerstation','HS Two');`);
 let ip = 1;
 async function as(who, q, params = []) {
@@ -83,4 +83,35 @@ check('كود غلط لا يرجع شيئًا', (await as('anon', 'select public
 check('متابعة بجوال فيه حروف تُرفض', (await err('anon', 'select public.track_complaint($1, $2)', ['05o1234567', a.code])).includes('INVALID'));
 check('متابعة الطلبات ما زالت تعمل', (await err('anon', 'select public.track_application($1, $2)', ['+966501234567', 'ABCDEF12'])) === '');
 check('الزائر لا يستدعي my_access', (await err('anon', 'select public.my_access()')).length > 0);
+
+// ===== تقييم الشكوى (009) =====
+const rate = (phone, code, stars, comment = 'ممتاز وسريع') => err('anon', 'select public.rate_complaint($1, $2, $3, $4)', [phone, code, stars, comment]);
+ip = 200;
+check('لا يقيّم قبل الحل', (await rate('0501234567', a.code, 5)).includes('NOT_RESOLVED'));
+check('المسؤول لا يكتب resolved_by بنفسه', (await err('keeta', `update public.complaints set resolved_by='${U.admin}' where department='keeta'`)).length > 0);
+await as('keeta', "update public.complaints set status='resolved' where department='keeta'");
+check('الحل يسجّل مين حل الشكوى', (await as('admin', "select resolved_by from public.complaints where department='keeta'"))[0].resolved_by === U.keeta);
+check('يرفض نجوم غلط', (await rate('0501234567', a.code, 6)).includes('INVALID:stars') && (await rate('0501234567', a.code, 0)).includes('INVALID:stars'));
+check('يرفض وصف فيه كود', (await rate('0501234567', a.code, 4, '<b>x</b>')).includes('INVALID:comment'));
+check('يرفض كود غلط', (await rate('0501234567', '00000000', 4)).includes('NOT_FOUND'));
+check('العميل يقيّم بعد الحل', (await rate('0501234567', a.code, 4)) === '');
+check('لا يقيّم مرتين', (await rate('0501234567', a.code, 5)).includes('ALREADY_RATED'));
+check('المتابعة ترجع التقييم', (await as('anon', 'select public.track_complaint($1, $2) as r', ['0501234567', a.code]))[0].r.rated === 4);
+check('الزائر لا يقرأ التقييمات', (await err('anon', 'select * from public.complaint_ratings')).length > 0);
+check('مسؤول القسم لا يقرأ التقييمات', (await err('keeta', 'select * from public.complaint_ratings')).length > 0 && (await err('keeta', 'select public.complaint_ratings_report()')).includes('FORBIDDEN'));
+check('أدمن عادي لا يشوف تقرير التقييمات', (await err('admin', 'select public.complaint_ratings_report()')).includes('FORBIDDEN'));
+const rep = (await as('owner', 'select public.complaint_ratings_report() as r'))[0].r;
+check('المدير الأساسي يشوف التقييم والنقاط', rep.length === 1 && rep[0].stars === 4 && rep[0].points === 8 && rep[0].email === 'keeta@gmail.com' && rep[0].comment === 'ممتاز وسريع');
+check('my_access يعرّف المدير الأساسي', (await as('owner', 'select public.my_access() as a'))[0].a.owner === true && (await as('admin', 'select public.my_access() as a'))[0].a.owner === false);
+check('النقاط حسب النجوم', JSON.stringify((await db.query('select array_agg(public.rating_points(s) order by s) as p from generate_series(1,5) s')).rows[0].p) === '[1,2,6,8,10]');
+await as('keeta', "update public.complaints set status='in_progress' where department='keeta'");
+check('إعادة فتح الشكوى تمسح اللي حلها', (await as('admin', "select resolved_by from public.complaints where department='keeta'"))[0].resolved_by === null);
+await as('admin', "delete from public.complaints where department='keeta'");
+check('التقييم يفضل بعد حذف الشكوى', (await as('owner', 'select public.complaint_ratings_report() as r'))[0].r.length === 1);
+for (const d of ['jahez', 'keemart', 'ninja', 'maqadi', 'the_chefs']) { ip++; check('قسم جديد ' + d, (await err('anon', 'select public.submit_complaint($1::jsonb)', [JSON.stringify({ ...ok, department: d })])) === ''); }
+check('الأقسام الجديدة تظهر للمدير بس', (await as('admin', "select id from public.complaints where department='ninja'")).length === 1 && (await as('keeta', "select id from public.complaints where department='ninja'")).length === 0);
+const hsRes = await as('admin', `update public.complaints set status='resolved' where assigned_to=${p2.id} returning track_code, phone`);
+ip = 240; await rate(hsRes[0].phone, hsRes[0].track_code, 2, '');
+const rep2 = (await as('owner', 'select public.complaint_ratings_report() as r'))[0].r;
+check('حل الأدمن يُحسب له، ووصف فاضي مسموح', rep2[0].points === 2 && rep2[0].is_admin === true && rep2[0].comment === null);
 console.log(`\n${res.filter(Boolean).length}/${res.length} passed`); process.exit(res.every(Boolean) ? 0 : 1);

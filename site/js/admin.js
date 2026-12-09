@@ -35,7 +35,7 @@
 
   function logout(msg = '') {
     if (session) request('/auth/v1/logout', { method: 'POST', token: session.access_token }).catch(() => {});
-    save(null); apps = []; current = null; complaints = []; cur = null; clearInterval(cTimer);
+    save(null); apps = []; current = null; complaints = []; ratings = []; cur = null; clearInterval(cTimer);
     $('rows').innerHTML = ''; $('detail').innerHTML = ''; $('c-rows').innerHTML = ''; $('c-detail').innerHTML = ''; $('c-badge').hidden = true; document.querySelectorAll('dialog[open]').forEach(d => d.close());
     $('app').hidden = true; $('login').hidden = false; $('login-error').textContent = msg;
   }
@@ -53,11 +53,12 @@
     access = await api('/rest/v1/rpc/my_access', { method: 'POST', body: {} });
     if (!access?.admin && !access?.departments?.length) return logout('هذا الحساب لا يملك صلاحية الدخول للوحة.');
     $('login').hidden = true; $('app').hidden = false;
-    document.querySelectorAll('[data-tab]').forEach(b => b.hidden = !access.admin && b.dataset.tab !== 'complaints');
+    document.querySelectorAll('[data-tab]').forEach(b => b.hidden = (!access.admin && b.dataset.tab !== 'complaints') || (b.dataset.tab === 'ratings' && !access.owner));
+    if (!access.owner && !$('tab-ratings').hidden) tab('apps');
     cSetup(); cWatch();
     if (!access.admin) { tab('complaints'); return Promise.all([cLoad(), loadTexts()]); }
     if (!apps.length) $('rows').innerHTML = '<tr><td colspan="7" class="loading">جارٍ التحميل…</td></tr>';
-    await Promise.all([load(), loadSettings(), loadJobs(), cLoad()]);
+    await Promise.all([load(), loadSettings(), loadJobs(), cLoad(), access.owner ? rLoad() : null]);
   }
 
   $('login-form').addEventListener('submit', async e => {
@@ -256,7 +257,7 @@
   try { const t = sessionStorage.getItem('rb_tab'); if (t && $('tab-' + t)) tab(t); } catch {}
 
   // قوائم تُدار من اللوحة (الوظائف، الأسئلة الشائعة): إضافة وتعديل وإخفاء وحذف
-  const LANGS = ['ar', 'en', 'hi', 'ur'];
+  const LANGS = ['ar', 'en', 'hi', 'ur', 'bn'];
   function collection({ table, prefix, keys, main, sub, word, on, off }) {
     const box = $(prefix + 's-list'), dlg = $(prefix + '-dlg'), form = $(prefix + '-form');
     let items = [], editing = null;
@@ -318,7 +319,7 @@
   // يُستدعى من open(): يحمّل الوظائف والأسئلة والنصوص معًا
   function loadJobs() { return Promise.all([jobsCol.load(), faqsCol.load(), loadTexts()]); }
 
-  // نصوص الموقع: كل نص يمكن تعديله باللغات الأربع، والمحذوف يرجع لنصه الأصلي
+  // نصوص الموقع: كل نص يمكن تعديله باللغات الخمس، والمحذوف يرجع لنصه الأصلي
   const GROUPS = [
     ['الهيدر والفوتر', /^(brand|nav\.|cta\.btn|menu$|lang$|footer\.)/],
     ['الصفحة الرئيسية', /^(hero\.|stat\.|feat\.|f\d[td]$|steps\.|s\d[td]$|cities\.|faq\.|follow\.|cta\.)/],
@@ -329,7 +330,7 @@
     ['رسائل الأخطاء', /^(e\.|m\.)/],
     ['سياسة الخصوصية', /^priv\./],
     ['صفحة تابع طلبك', /^(track\.|c?st\.)/],
-    ['صفحة الشكاوي', /^(cmp\.|dep\.)/],
+    ['صفحة الشكاوي', /^(cmp\.|dep\.|rate\.)/],
     ['رسائل واتساب', /^wac?\./],
     ['صفحة غير موجودة', /^nf\./]
   ];
@@ -391,11 +392,14 @@
   // المدير العام يرى كل الأقسام ويحوّل بينها. مسؤول القسم يرى قسمه فقط (الحماية الفعلية في RLS بقاعدة البيانات)
   const C_STATUS = { new: 'جديدة', in_progress: 'قيد المعالجة', resolved: 'تم الحل' };
   const C_KIND = { complaint: 'شكوى', question: 'استفسار' };
-  const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance'];
+  const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'maqadi', 'the_chefs'];
   const deptName = d => DEF['dep.' + d]?.[0] || d;
   let complaints = [], cur = null, cTimer = null, staff = [];
   // اسم المسؤول الموجّهة له الشكوى (المدير يقرأ كل المسؤولين، والمسؤول يقرأ نفسه فقط)
   const personName = id => staff.find(x => x.id == id)?.display_name || '';
+  // اللي حل الشكوى: اسمه في القسم، أو "المدير العام" لو الأدمن هو اللي حلها
+  const resolverName = c => !c.resolved_by ? '—' : staff.find(x => x.user_id === c.resolved_by && x.display_name)?.display_name
+    || (staff.some(x => x.user_id === c.resolved_by) ? 'مسؤول القسم' : 'المدير العام');
   const peopleOf = d => staff.filter(x => x.department === d && x.display_name);
   function cSetup() {
     const mine = access.admin ? DEPTS : DEPTS.filter(d => access.departments.includes(d));
@@ -410,7 +414,7 @@
       const part = await api(`/rest/v1/complaints?select=*&order=ref_no.desc&limit=1000&offset=${from}`);
       all.push(...part); if (part.length < 1000) break;
     }
-    staff = await api('/rest/v1/department_staff?select=id,department,display_name&order=id.asc').catch(() => []);
+    staff = await api('/rest/v1/department_staff?select=id,user_id,department,display_name&order=id.asc').catch(() => []);
     complaints = all; cRender();
   }
   function cFiltered() {
@@ -440,7 +444,7 @@
   $('c-refresh').onclick = guard(async () => { await cLoad(); toast('تم التحديث'); });
 
   const cFields = c => [['رقم الشكوى', c.ref_no], ['التاريخ', date(c.created_at)], ['القسم', deptName(c.department)], ['النوع', C_KIND[c.kind]],
-    ['الحالة', C_STATUS[c.status]], ['المسؤول', personName(c.assigned_to) || '—'], ['الاسم', c.full_name], ['الجوال', local(c.phone)], ['كود المتابعة', c.track_code]];
+    ['الحالة', C_STATUS[c.status]], ['المسؤول', personName(c.assigned_to) || '—'], ['تم الحل بواسطة', resolverName(c)], ['الاسم', c.full_name], ['الجوال', local(c.phone)], ['كود المتابعة', c.track_code]];
   function cWa() {
     const a = $('c-wa'); if (!a || !cur) return;
     const tpl = k => texts[k]?.ar || DEF[k][0];
@@ -454,7 +458,7 @@
     $('c-detail').innerHTML = `
       <h2>${esc(c.full_name)} <span class="badge kind">${C_KIND[c.kind]}</span></h2>
       <dl>${cFields(c).map(([k, v]) => `<div><dt>${k}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('')}</dl>
-      <h3>الرسالة</h3><p class="msg-box">${esc(c.message)}</p>
+      <h3>الرسالة</h3><p class="msg-box">${esc(c.message)}</p>${ratingOf(c)}
       <p class="row"><a class="btn small ok" id="c-wa" target="_blank" rel="noopener"></a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(c.phone.slice(1))}">محادثة فارغة</a></p>
       <h3>الحالة</h3>
       <div class="row"><button class="btn small" data-cset="in_progress">قيد المعالجة</button><button class="btn small ok" data-cset="resolved">تم الحل</button></div>
@@ -526,8 +530,48 @@
   // الشكاوى الجديدة تظهر وحدها كل دقيقة بدون تحديث الصفحة
   function cWatch() {
     clearInterval(cTimer);
-    cTimer = setInterval(() => { if (session && !document.hidden && !$('c-dlg').open) cLoad().catch(() => {}); }, 60000);
+    cTimer = setInterval(() => { if (session && !document.hidden && !$('c-dlg').open) { cLoad().catch(() => {}); if (access.owner) rLoad().catch(() => {}); } }, 60000);
   }
+
+  // ===== تقييمات الشكاوى والنقاط: للمدير الأساسي فقط (الحماية في complaint_ratings_report بقاعدة البيانات) =====
+  // النقاط من 10 حسب النجوم: 1→1، 2→2، 3→6، 4→8، 5→10
+  let ratings = [];
+  const starsView = n => `<span class="stars-static" aria-label="${n} من 5">${'★'.repeat(n)}<i>${'★'.repeat(5 - n)}</i></span>`;
+  const whoName = r => r.name || (r.is_admin ? 'المدير العام' : '') || (r.email ? r.email.split('@')[0] : '') || 'غير معروف';
+  const whoKey = r => r.resolver || 'none';
+  function ratingOf(c) {
+    const r = access.owner && ratings.find(x => x.complaint_id === c.id);
+    return r ? `<h3>تقييم العميل</h3><p>${starsView(r.stars)} <b class="points">${r.points}/10</b></p>${r.comment ? `<p class="msg-box">${esc(r.comment)}</p>` : ''}` : '';
+  }
+  async function rLoad() { ratings = await api('/rest/v1/rpc/complaint_ratings_report', { method: 'POST', body: {} }) || []; rRender(); }
+  function rFiltered() { const d = $('r-fdept').value, w = $('r-fwho').value; return ratings.filter(r => (!d || r.department === d) && (!w || whoKey(r) === w)); }
+  function rRender() {
+    const people = {};
+    for (const r of ratings) {
+      const p = people[whoKey(r)] ||= { key: whoKey(r), name: whoName(r), email: r.email, depts: new Set(), n: 0, pts: 0, stars: 0 };
+      p.depts.add(deptName(r.department)); p.n++; p.pts += r.points; p.stars += r.stars;
+    }
+    const list = Object.values(people).sort((a, b) => b.pts / b.n - a.pts / a.n || b.n - a.n);
+    $('r-people').innerHTML = list.map(p => `<div class="score"><h3>${esc(p.name)}</h3><small>${esc([...p.depts].join('، '))}</small>${p.email ? `<small dir="ltr">${esc(p.email)}</small>` : ''}
+      <span class="big">${(p.pts / p.n).toFixed(1)} <small style="display:inline">/ 10</small></span>
+      <small>مجموع النقاط: <b>${p.pts}</b> من ${p.n * 10} — ${p.n} تقييم — متوسط النجوم ${(p.stars / p.n).toFixed(1)}</small></div>`).join('');
+    const w = $('r-fwho').value;
+    $('r-fwho').innerHTML = '<option value="">كل الأشخاص</option>' + list.map(p => `<option value="${esc(p.key)}">${esc(p.name)}</option>`).join('');
+    $('r-fwho').value = list.some(p => p.key === w) ? w : '';
+    const rows = rFiltered();
+    $('r-rows').innerHTML = rows.map(r => `<tr><td data-l="رقم الشكوى">${r.ref}</td><td data-l="القسم">${esc(deptName(r.department))}</td><td data-l="حلها">${esc(whoName(r))}</td>
+      <td data-l="التقييم">${starsView(r.stars)}</td><td data-l="النقاط"><b class="points">${r.points}/10</b></td><td data-l="الوصف">${esc(r.comment || '—')}</td><td data-l="التاريخ">${date(r.created_at)}</td></tr>`).join('');
+    $('r-empty').hidden = !!rows.length;
+  }
+  $('r-fdept').innerHTML = '<option value="">كل الأقسام</option>' + DEPTS.map(d => `<option value="${d}">${esc(deptName(d))}</option>`).join('');
+  ['r-fdept', 'r-fwho'].forEach(i => $(i).addEventListener('input', rRender));
+  $('r-refresh').onclick = guard(async () => { await rLoad(); toast('تم التحديث'); });
+  $('r-export').onclick = guard(async () => {
+    const rows = rFiltered();
+    if (!rows.length) return toast('لا توجد بيانات للتصدير', true);
+    download(makeXlsx([['رقم الشكوى', 'القسم', 'حلها', 'البريد', 'النجوم', 'النقاط من 10', 'الوصف', 'التاريخ'],
+      ...rows.map(r => [r.ref, deptName(r.department), whoName(r), r.email || '', r.stars, r.points, r.comment || '', date(r.created_at)])]), `riderbuy-ratings-${new Date().toLocaleDateString('en-CA')}.xlsx`);
+  });
 
   if (session) open().catch(e => { if (e.message !== 'AUTH') logout('تعذر تحميل البيانات. سجّل الدخول من جديد.'); });
   else document.documentElement.classList.remove('has-session', 'is-loading');

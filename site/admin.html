@@ -8,10 +8,10 @@
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة الإدارة | Rider Buy</title>
 <script src="js/admin-boot.js?v=4281ec5a"></script>
-<script src="js/i18n.js?v=38c78f23"></script>
+<script src="js/i18n.js?v=d55c4dc2"></script>
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=5af2f802">
+<link rel="stylesheet" href="css/style.css?v=f3e96aa7">
 </head>
 <body class="admin-body">
 <div id="boot" class="sending boot" role="status" aria-live="polite"><div class="sending-card">
@@ -27,7 +27,7 @@
 </main>
 <div id="app" hidden>
 <div class="topbar"><div class="wrap bar"><span class="brand"><img src="assets/logo.png" alt="Rider Buy"></span>
-<div class="tabs" role="tablist"><button data-tab="apps" role="tab" aria-selected="true">الطلبات</button> <button data-tab="complaints" role="tab" aria-selected="false">الشكاوي <span class="tab-count" id="c-badge" hidden></span></button> <button data-tab="jobs" role="tab" aria-selected="false">الوظائف</button> <button data-tab="faqs" role="tab" aria-selected="false">الأسئلة الشائعة</button> <button data-tab="texts" role="tab" aria-selected="false">نصوص الموقع</button> <button data-tab="settings" role="tab" aria-selected="false">التواصل والمدن</button></div>
+<div class="tabs" role="tablist"><button data-tab="apps" role="tab" aria-selected="true">الطلبات</button> <button data-tab="complaints" role="tab" aria-selected="false">الشكاوي <span class="tab-count" id="c-badge" hidden></span></button> <button data-tab="ratings" role="tab" aria-selected="false" hidden>التقييمات والنقاط</button> <button data-tab="jobs" role="tab" aria-selected="false">الوظائف</button> <button data-tab="faqs" role="tab" aria-selected="false">الأسئلة الشائعة</button> <button data-tab="texts" role="tab" aria-selected="false">نصوص الموقع</button> <button data-tab="settings" role="tab" aria-selected="false">التواصل والمدن</button></div>
 <button class="btn small ghost" id="logout" style="margin-inline-start:auto">خروج</button></div></div>
 <div class="wrap" id="tab-apps">
 <div class="stats" id="stats"></div>
@@ -54,6 +54,17 @@
 <table><thead><tr><th>#</th><th>الاسم</th><th>الجوال</th><th>القسم</th><th>النوع</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead><tbody id="c-rows"></tbody></table>
 <p id="c-empty" hidden>لا توجد شكاوى مطابقة.</p>
 </div>
+<div class="wrap" id="tab-ratings" hidden>
+<div class="row jobs-head"><div><h2>تقييمات الشكاوى والنقاط</h2><p class="muted">بعد حل الشكوى يقيّمها العميل بالنجوم. النقاط من 10 تُحسب للشخص اللي حل الشكوى: نجمة = 1، نجمتين = 2، 3 نجوم = 6، 4 نجوم = 8، 5 نجوم = 10. تظهر لك أنت فقط.</p></div></div>
+<div class="score-grid" id="r-people"></div>
+<div class="filters">
+<select id="r-fdept" aria-label="القسم"></select>
+<select id="r-fwho" aria-label="الشخص"></select>
+<button class="btn small" id="r-export">تصدير Excel</button><button class="btn small ghost" id="r-refresh">تحديث</button>
+</div>
+<table><thead><tr><th>#</th><th>القسم</th><th>حلها</th><th>التقييم</th><th>النقاط</th><th>الوصف</th><th>التاريخ</th></tr></thead><tbody id="r-rows"></tbody></table>
+<p id="r-empty" hidden>لا توجد تقييمات بعد.</p>
+</div>
 <div class="wrap narrow" id="tab-jobs" hidden>
 <div class="row jobs-head"><div><h2>الوظائف</h2><p class="muted">الوظائف الظاهرة هنا تظهر في صفحة الوظائف وفي الصفحة الرئيسية للموقع.</p></div><button class="btn small" id="job-new">+ إضافة وظيفة</button></div>
 <div id="jobs-list"></div>
@@ -63,7 +74,7 @@
 <div id="faqs-list"></div>
 </div>
 <div class="wrap narrow" id="tab-texts" hidden>
-<div class="row jobs-head"><div><h2>نصوص الموقع</h2><p class="muted">عدّل أي نص في الموقع باللغات الأربع. النص المعدّل يظهر للزوار فورًا عند فتح الصفحة.</p></div></div>
+<div class="row jobs-head"><div><h2>نصوص الموقع</h2><p class="muted">عدّل أي نص في الموقع باللغات الخمس. النص المعدّل يظهر للزوار فورًا عند فتح الصفحة.</p></div></div>
 <div class="filters texts-filters"><input id="tx-q" type="search" placeholder="ابحث في النصوص" aria-label="بحث في النصوص"><select id="tx-group" aria-label="القسم"></select></div>
 <div id="texts-list"></div>
 </div>
@@ -90,6 +101,7 @@
 <fieldset><legend>English</legend><input name="en_title" dir="ltr" placeholder="Job title" maxlength="120"><textarea name="en_description" dir="ltr" rows="2" placeholder="Description" maxlength="1000"></textarea><textarea name="en_requirements" dir="ltr" rows="2" placeholder="Requirements" maxlength="1000"></textarea></fieldset>
 <fieldset><legend>हिन्दी</legend><input name="hi_title" dir="ltr" placeholder="नौकरी का नाम" maxlength="120"><textarea name="hi_description" dir="ltr" rows="2" placeholder="विवरण" maxlength="1000"></textarea><textarea name="hi_requirements" dir="ltr" rows="2" placeholder="ज़रूरतें" maxlength="1000"></textarea></fieldset>
 <fieldset><legend>اردو</legend><input name="ur_title" placeholder="ملازمت کا نام" maxlength="120"><textarea name="ur_description" rows="2" placeholder="تفصیل" maxlength="1000"></textarea><textarea name="ur_requirements" rows="2" placeholder="تقاضے" maxlength="1000"></textarea></fieldset>
+<fieldset><legend>বাংলা</legend><input name="bn_title" dir="ltr" placeholder="চাকরির নাম" maxlength="120"><textarea name="bn_description" dir="ltr" rows="2" placeholder="বিবরণ" maxlength="1000"></textarea><textarea name="bn_requirements" dir="ltr" rows="2" placeholder="যোগ্যতা" maxlength="1000"></textarea></fieldset>
 </details>
 <div class="row"><label class="check"><input type="checkbox" name="active" checked> ظاهرة في الموقع</label><label class="sort">الترتيب<input name="sort" type="number" value="0" min="0" max="999"></label></div>
 <div class="row"><button class="btn" type="submit">حفظ الوظيفة</button><button class="btn ghost dark" type="button" id="job-cancel">إلغاء</button><button class="link" type="button" id="job-del" style="margin-inline-start:auto">حذف الوظيفة</button></div>
@@ -104,6 +116,7 @@
 <fieldset><legend>English</legend><input name="en_question" dir="ltr" placeholder="Question" maxlength="300"><textarea name="en_answer" dir="ltr" rows="3" placeholder="Answer" maxlength="2000"></textarea></fieldset>
 <fieldset><legend>हिन्दी</legend><input name="hi_question" dir="ltr" placeholder="सवाल" maxlength="300"><textarea name="hi_answer" dir="ltr" rows="3" placeholder="जवाब" maxlength="2000"></textarea></fieldset>
 <fieldset><legend>اردو</legend><input name="ur_question" placeholder="سوال" maxlength="300"><textarea name="ur_answer" rows="3" placeholder="جواب" maxlength="2000"></textarea></fieldset>
+<fieldset><legend>বাংলা</legend><input name="bn_question" dir="ltr" placeholder="প্রশ্ন" maxlength="300"><textarea name="bn_answer" dir="ltr" rows="3" placeholder="উত্তর" maxlength="2000"></textarea></fieldset>
 </details>
 <div class="row"><label class="check"><input type="checkbox" name="active" checked> ظاهر في الموقع</label><label class="sort">الترتيب<input name="sort" type="number" value="0" min="0" max="999"></label></div>
 <div class="row"><button class="btn" type="submit">حفظ السؤال</button><button class="btn ghost dark" type="button" id="faq-cancel">إلغاء</button><button class="link" type="button" id="faq-del" style="margin-inline-start:auto">حذف السؤال</button></div>
@@ -116,6 +129,7 @@
 <label>English<textarea name="en" dir="ltr" rows="3" maxlength="3000"></textarea><small class="def" data-def="en" dir="ltr"></small></label>
 <label>हिन्दी<textarea name="hi" dir="ltr" rows="3" maxlength="3000"></textarea><small class="def" data-def="hi" dir="ltr"></small></label>
 <label>اردو<textarea name="ur" rows="3" maxlength="3000"></textarea><small class="def" data-def="ur"></small></label>
+<label>বাংলা<textarea name="bn" dir="ltr" rows="3" maxlength="3000"></textarea><small class="def" data-def="bn" dir="ltr"></small></label>
 <div class="row"><button class="btn" type="submit">حفظ النص</button><button class="btn ghost dark" type="button" id="text-cancel">إلغاء</button><button class="link" type="button" id="text-reset" style="margin-inline-start:auto">استرجاع النص الأصلي</button></div>
 </form>
 </dialog>
@@ -123,6 +137,6 @@
 <script src="js/config.js?v=e2aaf121"></script>
 <script src="js/api.js?v=ed8486b2"></script>
 <script src="js/xlsx.js?v=c1e6d613"></script>
-<script src="js/admin.js?v=ebc5059c"></script>
+<script src="js/admin.js?v=3c82093f"></script>
 </body>
 </html>

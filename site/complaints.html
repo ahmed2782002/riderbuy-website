@@ -11,8 +11,8 @@
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=5af2f802">
-<script src="js/i18n.js?v=38c78f23"></script>
+<link rel="stylesheet" href="css/style.css?v=f3e96aa7">
+<script src="js/i18n.js?v=d55c4dc2"></script>
 </head>
 <body data-page="complaints" data-title="cmp.title">
 <header id="header"></header>
@@ -29,7 +29,7 @@
 <div class="fields">
 <div class="field"><label for="c-name" data-i18n="cmp.name">الاسم</label><input id="c-name" name="full_name" autocomplete="name" maxlength="100"></div>
 <div class="field"><label for="c-phone" data-i18n="f.phone">رقم الجوال</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
-<div class="field"><label for="c-dept" data-i18n="cmp.dept">القسم</label><select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">اختر القسم</option><option value="keeta" data-i18n="dep.keeta">كيتا</option><option value="hungerstation" data-i18n="dep.hungerstation">هنقرستيشن</option><option value="accounts" data-i18n="dep.accounts">الحسابات</option><option value="car_maintenance" data-i18n="dep.car_maintenance">صيانة السيارات</option></select></div>
+<div class="field"><label for="c-dept" data-i18n="cmp.dept">القسم</label><select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">اختر القسم</option><option value="keeta" data-i18n="dep.keeta">كيتا</option><option value="hungerstation" data-i18n="dep.hungerstation">هنقرستيشن</option><option value="accounts" data-i18n="dep.accounts">الحسابات</option><option value="car_maintenance" data-i18n="dep.car_maintenance">صيانة السيارات</option><option value="jahez" data-i18n="dep.jahez">جاهز</option><option value="keemart" data-i18n="dep.keemart">كيمارت</option><option value="ninja" data-i18n="dep.ninja">نينجا</option><option value="maqadi" data-i18n="dep.maqadi">مقاضي</option><option value="the_chefs" data-i18n="dep.the_chefs">ذا شيفز</option></select></div>
 <div class="field" id="c-person-field" hidden><label for="c-person" data-i18n="cmp.person">المسؤول</label><select id="c-person" name="assigned_to"></select></div>
 <div class="field"><span class="label" id="l-kind" data-i18n="cmp.kind">نوع الرسالة</span><div class="choices" role="radiogroup" aria-labelledby="l-kind"><label><input type="radio" name="kind" value="complaint"> <span data-i18n="cmp.complaint">شكوى</span></label><label><input type="radio" name="kind" value="question"> <span data-i18n="cmp.question">استفسار</span></label></div></div>
 <div class="field wide"><label for="c-msg" data-i18n="cmp.msg">تفاصيل الشكوى أو الاستفسار</label><textarea id="c-msg" name="message" rows="6" maxlength="1000" data-i18n-ph="cmp.msg_ph" placeholder="اكتب التفاصيل هنا…"></textarea><small class="counter" id="c-count" dir="ltr">0 / 1000</small></div>
