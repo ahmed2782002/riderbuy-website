@@ -467,3 +467,28 @@ body.is-sending{overflow:hidden}
 .track-result dl{text-align:start;background:var(--soft);border-radius:14px;padding:12px 16px;margin:0}
 /* زر إبلاغ واتساب في اللوحة */
 #wa-notify.pulse{animation:pulse-o 1.2s 3}
+/* الشكاوي والاستفسارات */
+.field.wide{grid-column:1/-1}
+#cmp .fields{margin-bottom:22px}
+#cmp textarea{min-height:150px;resize:vertical;line-height:1.7}
+.counter{display:block;text-align:end;color:var(--muted);font-size:.85rem;margin-top:4px}
+.invalid textarea{border-color:var(--red)!important;background:#fff7f6}
+.track-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:var(--soft);border:1px solid var(--line);border-radius:14px}
+.track-tabs button{font:800 1rem var(--font);border:0;border-radius:10px;padding:11px 8px;background:none;color:var(--muted);cursor:pointer;transition:background .2s,color .2s}
+.track-tabs button[aria-selected=true]{background:#fff;color:var(--navy);box-shadow:var(--sh)}
+.st-in_progress{border-top-color:var(--yellow)}.st-in_progress .st-icon{background:#fdf0cc}.st-in_progress .st-icon::before{content:"🛠"}
+.st-resolved{border-top-color:var(--green)}.st-resolved .st-icon{background:#dcf1e5}.st-resolved .st-icon::before{content:"✓";color:var(--green);font-weight:900}
+.st-resolved .stepper .now span{background:var(--green);border-color:var(--green);color:#fff;animation:none}
+/* شكاوي اللوحة */
+.badge.in_progress{background:#fdf0cc;color:#8a5a00}.badge.resolved{background:#dcf1e5;color:#17663f}
+.badge.kind{background:#eef2f8;color:var(--navy)}
+.msg-box{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:14px 16px;line-height:1.8;margin:0 0 16px}
+.role-note{margin:14px 0 0;color:var(--muted);font-weight:700}
+.tab-count{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-inline-start:4px;border-radius:99px;background:var(--red);color:#fff;font:800 .8rem "Plus Jakarta Sans",sans-serif;vertical-align:middle}
+/* زر الخروج في اللوحة يظل ظاهرًا على الشاشات الصغيرة (قاعدة الهيدر العام تخفي أزرار .bar) */
+.topbar .bar>#logout{display:inline-flex}
+.topbar .tabs{display:flex;overflow-x:auto;scrollbar-width:none;min-width:0}
+.topbar .tabs button{white-space:nowrap;flex:none}
+/* الهيدر بعد إضافة رابط الشكاوي: زر التسجيل في سطر واحد، والقائمة تضيق قبل التحول لقائمة الجوال */
+.bar>.btn{white-space:nowrap;flex:none}
+@media(min-width:1101px) and (max-width:1320px){nav a{padding:9px 8px;font-size:.95rem}.bar{gap:10px}.brand img{width:140px}}

@@ -10,10 +10,14 @@
    ثم `supabase/004_tracking.sql` (كود المتابعة وصفحة "تابع طلبك").
    ثم `supabase/005_input_hardening.sql` (منع الرموز والأكواد البرمجية في خانات الطلب).
    ثم `supabase/006_track_code_only.sql` (متابعة الطلب بالجوال + الكود فقط، بدون تاريخ الميلاد).
+   ثم `supabase/007_complaints.sql` (قسم الشكاوي والاستفسارات + حسابات مسؤولي الأقسام).
 3. من Authentication > Users > Add user أنشئ حساب المدير بكلمة مرور قوية، وفعّل Auto Confirm User.
 4. افتح `supabase/make_admin.sql`، ضع بريد المدير مكان `PUT-ADMIN-EMAIL-HERE` وشغّله في SQL Editor.
-5. من إعدادات Authentication أوقف التسجيل العام (Allow new users to sign up).
-6. من Project Settings > API انسخ Project URL والمفتاح العام (anon / publishable) وضعهما في `site/js/config.js`.
+5. مسؤولو أقسام الشكاوي (كيتا، هنقرستيشن، الحسابات، صيانة السيارات): لكل مسؤول أنشئ حسابًا من Authentication > Users > Add user
+   بريده `اسم-الشخص@gmail.com` وكلمة مرور قوية مع Auto Confirm User، ثم ضع بريده وقسمه في `supabase/make_staff.sql` وشغّله.
+   المسؤول يدخل من نفس رابط اللوحة ويرى تبويب "الشكاوي" لقسمه فقط. المدير العام يرى كل الأقسام ويحوّل الشكوى بينها.
+6. من إعدادات Authentication أوقف التسجيل العام (Allow new users to sign up).
+7. من Project Settings > API انسخ Project URL والمفتاح العام (anon / publishable) وضعهما في `site/js/config.js`.
    لا تضع مفتاح service_role أو secret أبدًا.
 
 ### 2) النشر
@@ -35,6 +39,9 @@
 - قائمة المدن، ورقم خدمة العملاء، والبريد، والعنوان، وروابط التواصل: من لوحة الإدارة > إعدادات الموقع.
 - الصورة الرئيسية رسم توضيحي (`site/assets/hero.svg`). يمكن استبدالها بصورة فوتوغرافية تملكون حق استخدامها.
 - الشعار مستخرج من صورة واتساب. يُفضّل استبدال `site/assets/logo.png` بالملف الأصلي عالي الدقة.
+
+## الاختبارات
+- صلاحيات قسم الشكاوي على Postgres حقيقي (بدون Supabase): `cd tests && npm install && npm run test:complaints`
 
 ## حدود معروفة
 - منع الإغراق: حد لعدد المحاولات، وحقل مصيدة، ومنع تكرار رقم الجوال. لا يوجد CAPTCHA ولا تحقق من الجوال برمز SMS.

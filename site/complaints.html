@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1f38">
+<title>الشكاوي والاستفسارات | رايدر باي Rider Buy</title>
+<meta name="description" content="انضم إلى فريق مناديب التوصيل، وابدأ فرصتك في العمل بمجال توصيل الطلبات">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/i18n.js"></script>
+</head>
+<body data-page="complaints" data-title="cmp.title">
+<header id="header"></header>
+<main>
+<div class="page-head"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><h1 data-i18n="cmp.title">الشكاوي والاستفسارات</h1><p data-i18n="cmp.sub">اكتب شكوتك أو سؤالك، وستصل مباشرة للمسؤول عن القسم</p></div></div>
+<section class="form-section"><div class="wrap narrow">
+<div id="c-success" class="success" role="status" tabindex="-1" hidden>
+<svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
+<h2 data-i18n="cmp.success">تم استلام رسالتك، وستصل للمسؤول عن القسم</h2><p class="ref"><span data-i18n="cmp.ref">رقم الشكوى</span>: <b id="c-ref" dir="ltr"></b></p>
+<div class="track-box"><span data-i18n="reg.code">كود المتابعة</span><b id="c-code" dir="ltr"></b><small data-i18n="cmp.code_hint">احتفظ بهذا الكود مع رقم جوالك لتتابع حالة شكوتك</small></div>
+<p class="row center-row"><a class="btn" href="track.html?type=complaint"><span data-i18n="cmp.track">تابع شكوتك</span></a><button type="button" class="btn ghost dark" id="c-again"><span data-i18n="cmp.new">إرسال رسالة أخرى</span></button></p></div>
+<form id="cmp" class="panel-card" novalidate>
+<div id="c-alert" class="alert" role="alert" hidden></div>
+<div class="fields">
+<div class="field"><label for="c-name" data-i18n="cmp.name">الاسم</label><input id="c-name" name="full_name" autocomplete="name" maxlength="100"></div>
+<div class="field"><label for="c-phone" data-i18n="f.phone">رقم الجوال</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
+<div class="field"><label for="c-dept" data-i18n="cmp.dept">القسم</label><select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">اختر القسم</option><option value="keeta" data-i18n="dep.keeta">كيتا</option><option value="hungerstation" data-i18n="dep.hungerstation">هنقرستيشن</option><option value="accounts" data-i18n="dep.accounts">الحسابات</option><option value="car_maintenance" data-i18n="dep.car_maintenance">صيانة السيارات</option></select></div>
+<div class="field"><span class="label" id="l-kind" data-i18n="cmp.kind">نوع الرسالة</span><div class="choices" role="radiogroup" aria-labelledby="l-kind"><label><input type="radio" name="kind" value="complaint"> <span data-i18n="cmp.complaint">شكوى</span></label><label><input type="radio" name="kind" value="question"> <span data-i18n="cmp.question">استفسار</span></label></div></div>
+<div class="field wide"><label for="c-msg" data-i18n="cmp.msg">تفاصيل الشكوى أو الاستفسار</label><textarea id="c-msg" name="message" rows="6" maxlength="1000" data-i18n-ph="cmp.msg_ph" placeholder="اكتب التفاصيل هنا…"></textarea><small class="counter" id="c-count" dir="ltr">0 / 1000</small></div>
+</div>
+<div class="hp" aria-hidden="true"><label><span data-i18n="hp">اتركه فارغًا</span><input name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span><span data-i18n="cmp.submit" class="label">إرسال</span></button>
+</form>
+</div></section>
+</main>
+<footer id="footer"></footer>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/complaints.js"></script>
+</body>
+</html>

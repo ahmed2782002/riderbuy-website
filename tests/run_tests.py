@@ -49,7 +49,7 @@ try:
         # الروابط والتجاوب
         for label, (w, h) in {'mobile': (390, 844), 'tablet': (820, 1180), 'desktop': (1366, 850)}.items():
             pg = newpage(w, h); overflow = []; broken = []
-            for name in ['index', 'jobs', 'register', 'about', 'contact', 'privacy', 'admin', '404']:
+            for name in ['index', 'jobs', 'register', 'track', 'complaints', 'about', 'contact', 'privacy', 'admin', '404']:
                 pg.goto(f'{U}/{name}.html'); pg.wait_for_load_state('networkidle')
                 if pg.evaluate('document.documentElement.scrollWidth > innerWidth'): overflow.append(name)
                 for href in pg.eval_on_selector_all('a[href], img[src], script[src], link[href]', 'e=>e.map(x=>x.getAttribute("href")||x.getAttribute("src"))'):

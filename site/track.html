@@ -20,6 +20,7 @@
 <div class="page-head"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><h1 data-i18n="track.title">تابع حالة طلبك</h1><p data-i18n="track.sub">أدخل رقم جوالك وكود المتابعة الذي ظهر لك بعد التسجيل</p></div></div>
 <section class="form-section"><div class="wrap narrow">
 <form id="track" class="panel-card track-form" novalidate>
+<div class="track-tabs" role="tablist"><button type="button" role="tab" data-type="app" aria-selected="true" data-i18n="track.tab_app">طلب التسجيل</button><button type="button" role="tab" data-type="complaint" aria-selected="false" data-i18n="track.tab_cmp">الشكوى</button></div>
 <div class="field"><label for="t-phone" data-i18n="f.phone">رقم الجوال</label><input id="t-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
 <div class="field"><label for="t-code" data-i18n="reg.code">كود المتابعة</label><input id="t-code" name="code" autocomplete="off" dir="ltr" class="code-input" data-i18n-ph="track.code_ph" placeholder="مثال: 7F3A9C21"></div>
 <div id="t-alert" class="alert" role="alert" hidden></div>

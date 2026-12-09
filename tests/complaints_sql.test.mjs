@@ -1,0 +1,72 @@
+// اختبارات صلاحيات قسم الشكاوي على Postgres حقيقي (PGlite) بكل ملفات supabase/ بالترتيب.
+// التشغيل: cd tests && npm install && npm run test:complaints
+import { PGlite } from '@electric-sql/pglite';
+import { fileURLToPath } from 'node:url';
+import { readFileSync as r } from 'node:fs';
+const R = fileURLToPath(new URL('../', import.meta.url));
+const db = new PGlite();
+const run = async f => { try { await db.exec(r(R + f, 'utf8')); } catch (e) { console.log('LOAD FAIL', f, e.message); process.exit(1); } };
+await run('tests/supabase_stub.sql');
+for (const f of ['schema.sql', '002_doc_backs_and_jobs.sql', '003_faqs_and_texts.sql', '004_tracking.sql', '005_input_hardening.sql', '006_track_code_only.sql', '007_complaints.sql']) await run('supabase/' + f);
+const U = { admin: '00000000-0000-0000-0000-000000000001', keeta: '00000000-0000-0000-0000-00000000000a', hs1: '00000000-0000-0000-0000-00000000000b', hs2: '00000000-0000-0000-0000-00000000000c', nobody: '00000000-0000-0000-0000-00000000000d' };
+await db.exec(`insert into auth.users values ${Object.entries(U).map(([k, v]) => `('${v}','${k}@gmail.com')`).join(',')};
+  insert into public.admins values ('${U.admin}');
+  insert into public.department_staff values ('${U.keeta}','keeta'),('${U.hs1}','hungerstation'),('${U.hs2}','hungerstation');`);
+let ip = 1;
+async function as(who, q, params = []) {
+  const role = who === 'anon' ? 'anon' : 'authenticated', sub = U[who] || '';
+  await db.exec(`reset role; select set_config('request.jwt.sub','${sub}',false); select set_config('request.headers','{"x-forwarded-for":"10.0.0.${ip}"}',false); set role ${role};`);
+  try { return (await db.query(q, params)).rows; } finally { await db.exec('reset role'); }
+}
+const res = []; const check = (n, ok) => { res.push(ok); console.log((ok ? 'PASS ' : 'FAIL ') + n); };
+const err = async (who, q, p) => { try { await as(who, q, p); return ''; } catch (e) { return e.message; } };
+const submit = (p) => as('anon', 'select public.submit_complaint($1::jsonb) as r', [JSON.stringify(p)]);
+const ok = { full_name: 'محمد أحمد', phone: '+966501234567', department: 'keeta', kind: 'complaint', message: 'الطلب اتأخر جدًا\nومحدش رد' };
+
+const a = (await submit(ok))[0].r; check('إرسال شكوى صحيحة', a.ref && /^[0-9A-F]{8}$/.test(a.code));
+await submit({ ...ok, department: 'hungerstation', phone: '0559876543', kind: 'question' });
+await submit({ ...ok, department: 'accounts' });
+for (const [n, p, e] of [['جوال فيه حروف', { phone: '05a1234567' }, 'INVALID:phone'], ['جوال فيه رموز', { phone: '+966-501234567' }, 'INVALID:phone'],
+  ['قسم غير موجود', { department: 'x' }, 'INVALID:department'], ['نوع غلط', { kind: 'spam' }, 'INVALID:kind'],
+  ['رسالة فيها كود', { message: '<script>alert(1)</script> hello' }, 'INVALID:message'], ['رسالة قصيرة', { message: 'hi' }, 'INVALID:message'],
+  ['اسم فيه رموز', { full_name: 'x=1; drop' }, 'INVALID:full_name']]) {
+  ip++; check('يرفض ' + n, (await err('anon', 'select public.submit_complaint($1::jsonb)', [JSON.stringify({ ...ok, ...p })])).includes(e));
+}
+ip = 50; let rl = ''; for (let i = 0; i < 11; i++) rl = await err('anon', 'select public.submit_complaint($1::jsonb)', [JSON.stringify(ok)]);
+check('حد المحاولات', rl.includes('RATE_LIMIT')); ip = 2;
+await db.exec("delete from public.complaints where ref_no > 3");
+
+check('الزائر لا يقرأ الشكاوى', (await err('anon', 'select * from public.complaints')).length > 0 || (await as('anon', 'select * from public.complaints')).length === 0);
+check('مستخدم بدون قسم لا يرى شيئًا', (await as('nobody', 'select * from public.complaints')).length === 0);
+const k = await as('keeta', 'select department from public.complaints');
+check('مسؤول كيتا يرى شكاوى كيتا فقط', k.length === 1 && k[0].department === 'keeta');
+check('مسؤولا هنقرستيشن يريان نفس الشكوى', (await as('hs1', 'select id from public.complaints')).length === 1 && (await as('hs2', 'select id from public.complaints')).length === 1);
+check('المدير يرى كل الشكاوى', (await as('admin', 'select id from public.complaints')).length === 3);
+check('مسؤول كيتا لا يعدّل شكوى قسم آخر', (await as('keeta', "update public.complaints set status='resolved' where department='hungerstation' returning id")).length === 0);
+check('مسؤول كيتا يعدّل حالة شكوى قسمه', (await as('keeta', "update public.complaints set status='in_progress' where department='keeta' returning status"))[0]?.status === 'in_progress');
+check('مسؤول القسم لا يحوّل الشكوى', (await err('keeta', "update public.complaints set department='accounts' where department='keeta'")).includes('FORBIDDEN'));
+check('مسؤول القسم لا يعدّل الاسم أو الرسالة', (await err('keeta', "update public.complaints set message='xxxxxxxxxxxx'")).length > 0);
+check('مسؤول القسم لا يحذف', (await as('keeta', 'delete from public.complaints returning id')).length === 0);
+const kid = (await as('admin', "select id from public.complaints where department='keeta'"))[0].id;
+const hid = (await as('admin', "select id from public.complaints where department='hungerstation'"))[0].id;
+check('مسؤول القسم يضيف ملاحظة لشكوى قسمه', (await err('keeta', 'insert into public.complaint_notes (complaint_id, body) values ($1, $2)', [kid, 'تم التواصل'])) === '');
+check('مسؤول القسم لا يضيف ملاحظة لقسم آخر', (await err('keeta', 'insert into public.complaint_notes (complaint_id, body) values ($1, $2)', [hid, 'x'])).length > 0);
+check('مسؤول القسم لا يزوّر كاتب الملاحظة', (await err('keeta', 'insert into public.complaint_notes (complaint_id, body, author) values ($1, $2, $3)', [kid, 'x', U.admin])).length > 0);
+check('ملاحظات قسم لا تظهر لقسم آخر', (await as('hs1', 'select * from public.complaint_notes')).length === 0 && (await as('keeta', 'select * from public.complaint_notes')).length === 1);
+for (const t of ['applications', 'application_notes', 'admins', 'upload_tickets'])
+  check('مسؤول القسم لا يقرأ ' + t, (await err('keeta', `select * from public.${t}`)).length > 0 || (await as('keeta', `select * from public.${t}`)).length === 0);
+await as('keeta', "update public.site_settings set data='{}'::jsonb");
+check('مسؤول القسم لا يعدّل الإعدادات', JSON.stringify((await db.query('select data from public.site_settings')).rows[0].data).includes('cities'));
+check('مسؤول القسم لا يضيف وظائف', (await err('keeta', "insert into public.jobs (title) values ('{\"ar\":\"x\"}')")).length > 0);
+check('مسؤول القسم لا يضيف نفسه لقسم آخر', (await err('keeta', `insert into public.department_staff values ('${U.keeta}','accounts')`)).length > 0);
+check('المدير يحوّل الشكوى لقسم آخر', (await as('admin', `update public.complaints set department='car_maintenance' where id='${hid}' returning department`))[0]?.department === 'car_maintenance');
+check('بعد التحويل لا يراها هنقرستيشن', (await as('hs1', 'select id from public.complaints')).length === 0);
+check('my_access للمسؤول', JSON.stringify((await as('keeta', 'select public.my_access() as a'))[0].a) === '{"admin": false, "departments": ["keeta"]}'.replace(/ /g, '') || (await as('keeta', 'select public.my_access() as a'))[0].a.departments[0] === 'keeta');
+check('my_access للمدير', (await as('admin', 'select public.my_access() as a'))[0].a.admin === true);
+const t = (await as('anon', 'select public.track_complaint($1, $2) as r', ['0501234567', a.code.toLowerCase()]))[0].r;
+check('متابعة الشكوى بالجوال والكود', t?.status === 'in_progress' && t.department === 'keeta' && !('message' in t) && !('phone' in t));
+check('كود غلط لا يرجع شيئًا', (await as('anon', 'select public.track_complaint($1, $2) as r', ['0501234567', '00000000']))[0].r === null);
+check('متابعة بجوال فيه حروف تُرفض', (await err('anon', 'select public.track_complaint($1, $2)', ['05o1234567', a.code])).includes('INVALID'));
+check('متابعة الطلبات ما زالت تعمل', (await err('anon', 'select public.track_application($1, $2)', ['+966501234567', 'ABCDEF12'])) === '');
+check('الزائر لا يستدعي my_access', (await err('anon', 'select public.my_access()')).length > 0);
+console.log(`\n${res.filter(Boolean).length}/${res.length} passed`); process.exit(res.every(Boolean) ? 0 : 1);

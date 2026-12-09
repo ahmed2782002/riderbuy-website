@@ -23,7 +23,7 @@
 </main>
 <div id="app" hidden>
 <div class="topbar"><div class="wrap bar"><span class="brand"><img src="assets/logo.png" alt="Rider Buy"></span>
-<div class="tabs" role="tablist"><button data-tab="apps" role="tab" aria-selected="true">الطلبات</button> <button data-tab="jobs" role="tab" aria-selected="false">الوظائف</button> <button data-tab="faqs" role="tab" aria-selected="false">الأسئلة الشائعة</button> <button data-tab="texts" role="tab" aria-selected="false">نصوص الموقع</button> <button data-tab="settings" role="tab" aria-selected="false">التواصل والمدن</button></div>
+<div class="tabs" role="tablist"><button data-tab="apps" role="tab" aria-selected="true">الطلبات</button> <button data-tab="complaints" role="tab" aria-selected="false">الشكاوي <span class="tab-count" id="c-badge" hidden></span></button> <button data-tab="jobs" role="tab" aria-selected="false">الوظائف</button> <button data-tab="faqs" role="tab" aria-selected="false">الأسئلة الشائعة</button> <button data-tab="texts" role="tab" aria-selected="false">نصوص الموقع</button> <button data-tab="settings" role="tab" aria-selected="false">التواصل والمدن</button></div>
 <button class="btn small ghost" id="logout" style="margin-inline-start:auto">خروج</button></div></div>
 <div class="wrap" id="tab-apps">
 <div class="stats" id="stats"></div>
@@ -36,6 +36,19 @@
 <table><thead><tr><th>#</th><th>الاسم</th><th>الجوال</th><th>المدينة</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead><tbody id="rows"></tbody></table>
 <p id="empty" hidden>لا توجد طلبات مطابقة.</p>
 <div class="row"><button class="btn small ghost" id="prev">السابق</button><span id="count"></span><button class="btn small ghost" id="next">التالي</button></div>
+</div>
+<div class="wrap" id="tab-complaints" hidden>
+<p class="role-note" id="c-role" hidden></p>
+<div class="stats" id="c-stats"></div>
+<div class="filters">
+<input id="c-q" type="search" placeholder="ابحث بالاسم أو الجوال أو رقم الشكوى" aria-label="بحث في الشكاوي">
+<select id="c-fdept" aria-label="القسم"></select>
+<select id="c-fkind" aria-label="النوع"><option value="">شكاوى واستفسارات</option><option value="complaint">شكوى</option><option value="question">استفسار</option></select>
+<select id="c-fstatus" aria-label="الحالة"><option value="">كل الحالات</option><option value="new">جديدة</option><option value="in_progress">قيد المعالجة</option><option value="resolved">تم الحل</option></select>
+<button class="btn small" id="c-export">تصدير Excel</button><button class="btn small ghost" id="c-refresh">تحديث</button>
+</div>
+<table><thead><tr><th>#</th><th>الاسم</th><th>الجوال</th><th>القسم</th><th>النوع</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead><tbody id="c-rows"></tbody></table>
+<p id="c-empty" hidden>لا توجد شكاوى مطابقة.</p>
 </div>
 <div class="wrap narrow" id="tab-jobs" hidden>
 <div class="row jobs-head"><div><h2>الوظائف</h2><p class="muted">الوظائف الظاهرة هنا تظهر في صفحة الوظائف وفي الصفحة الرئيسية للموقع.</p></div><button class="btn small" id="job-new">+ إضافة وظيفة</button></div>
@@ -62,6 +75,7 @@
 </form></div>
 </div>
 <dialog id="dlg"><button class="btn small ghost" id="close">إغلاق</button><div id="detail"></div></dialog>
+<dialog id="c-dlg"><button class="btn small ghost" id="c-close">إغلاق</button><div id="c-detail"></div></dialog>
 <dialog id="job-dlg">
 <form id="job-form" class="job-form">
 <h2 id="job-title">إضافة وظيفة</h2>

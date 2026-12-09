@@ -1,0 +1,78 @@
+// صفحة الشكاوي والاستفسارات: تُرسل للخادم (submit_complaint) وتصل لمسؤول القسم في لوحة التحكم
+(() => {
+  const { t } = I18N;
+  const form = document.getElementById('cmp');
+  const el = form.elements;
+  const alertBox = document.getElementById('c-alert');
+  const success = document.getElementById('c-success');
+  const submit = form.querySelector('[type=submit]');
+  const count = document.getElementById('c-count');
+
+  const onlyDigits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
+  const saPhone = s => { const m = /^\d+$/.test(s) && s.match(/^(?:966|0)?(5\d{8})$/); return m ? '+966' + m[1] : null; };
+  const NAME_OK = /^[\p{L}\p{M} .-]+$/u;
+
+  // رقم الجوال: أرقام فقط أثناء الكتابة واللصق
+  el.phone.addEventListener('input', e => { const v = onlyDigits(e.target.value).slice(0, 12); if (v !== e.target.value) e.target.value = v; });
+  // الاسم: حروف فقط
+  el.full_name.addEventListener('input', e => { const v = e.target.value.replace(/[^\p{L}\p{M} .-]/gu, ''); if (v !== e.target.value) e.target.value = v; });
+  el.message.addEventListener('input', () => { count.textContent = el.message.value.length + ' / 1000'; });
+
+  function setError(name, key) {
+    const field = (form.querySelector(`[name=${name}]`)).closest('.field');
+    field.classList.toggle('invalid', !!key);
+    let e = field.querySelector('.err');
+    if (!e) { e = document.createElement('small'); e.className = 'err'; field.append(e); }
+    e.dataset.key = key; e.textContent = key ? t(key) : '';
+  }
+  function show(key) { alertBox.dataset.key = key; alertBox.textContent = key ? t(key) : ''; alertBox.hidden = !key; }
+  document.addEventListener('rb:lang', () => {
+    form.querySelectorAll('.err').forEach(e => { e.textContent = e.dataset.key ? t(e.dataset.key) : ''; });
+    if (alertBox.dataset.key) show(alertBox.dataset.key);
+  });
+  form.addEventListener('input', e => { const f = e.target.closest('.field'); if (f?.classList.contains('invalid') && e.target.name) setError(e.target.name, ''); });
+  form.addEventListener('change', e => { const f = e.target.closest('.field'); if (f?.classList.contains('invalid') && e.target.name) setError(e.target.name, ''); });
+
+  function validate() {
+    const name = el.full_name.value.trim().replace(/\s+/g, ' '), msg = el.message.value.trim();
+    const errs = {
+      full_name: name.length < 3 ? 'e.required' : !NAME_OK.test(name) ? 'e.cname' : '',
+      phone: !el.phone.value ? 'e.required' : !saPhone(el.phone.value) ? 'e.phone' : '',
+      department: el.department.value ? '' : 'e.dept',
+      kind: el.kind.value ? '' : 'e.kind',
+      message: msg.length < 10 || msg.length > 1000 || /[<>]/.test(msg) ? 'e.msg' : ''
+    };
+    Object.entries(errs).forEach(([k, v]) => setError(k, v));
+    const first = Object.keys(errs).find(k => errs[k]);
+    if (first) { (form.querySelector(`[name=${first}]`)).focus(); return null; }
+    return { full_name: name, phone: saPhone(el.phone.value), department: el.department.value, kind: el.kind.value, message: msg };
+  }
+
+  let busy = false;
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (busy) return;
+    show('');
+    if (el.website.value) return; // فخ للبوتات
+    const p = validate();
+    if (!p) return show('e.fields');
+    busy = true; submit.disabled = true; submit.classList.add('loading');
+    try {
+      const r = await RB.request('/rest/v1/rpc/submit_complaint', { method: 'POST', body: { p } });
+      document.getElementById('c-ref').textContent = '#' + r.ref;
+      document.getElementById('c-code').textContent = r.code;
+      try { localStorage.setItem('rb_track_c', JSON.stringify({ phone: el.phone.value, code: r.code })); } catch {}
+      form.hidden = true; success.hidden = false;
+      success.scrollIntoView({ block: 'center', behavior: 'smooth' }); success.focus({ preventScroll: true });
+    } catch (err) {
+      const inv = /INVALID:(\w+)/.exec(err.message);
+      if (inv && el[inv[1]]) { setError(inv[1], inv[1] === 'phone' ? 'e.phone' : inv[1] === 'message' ? 'e.msg' : inv[1] === 'full_name' ? 'e.cname' : 'e.required'); show('e.fields'); }
+      else { const k = ['RATE_LIMIT', 'NETWORK', 'NOT_CONFIGURED'].find(x => err.message.includes(x)); show(k ? 'm.' + k : 'm.cmp_generic'); }
+    } finally { busy = false; submit.disabled = false; submit.classList.remove('loading'); }
+  });
+
+  document.getElementById('c-again').onclick = () => {
+    form.reset(); count.textContent = '0 / 1000'; success.hidden = true; form.hidden = false; el.full_name.focus();
+  };
+  if (!RB.configured) show('m.NOT_CONFIGURED');
+})();

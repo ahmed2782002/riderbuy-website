@@ -8,7 +8,7 @@
     doc_registration: 'استمارة السيارة — الوجه الأمامي', doc_registration_back: 'استمارة السيارة — الوجه الخلفي',
     doc_photo: 'الصورة الشخصية'
   };
-  let session = null, apps = [], current = null, settings = null, page = 0;
+  let session = null, apps = [], current = null, settings = null, page = 0, access = { admin: false, departments: [] };
   const PER = 25;
   try { session = JSON.parse(sessionStorage.getItem('rb_session')); } catch {}
 
@@ -35,17 +35,22 @@
 
   function logout(msg = '') {
     if (session) request('/auth/v1/logout', { method: 'POST', token: session.access_token }).catch(() => {});
-    save(null); apps = []; current = null;
-    $('rows').innerHTML = ''; $('detail').innerHTML = ''; document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    save(null); apps = []; current = null; complaints = []; cur = null; clearInterval(cTimer);
+    $('rows').innerHTML = ''; $('detail').innerHTML = ''; $('c-rows').innerHTML = ''; $('c-detail').innerHTML = ''; $('c-badge').hidden = true; document.querySelectorAll('dialog[open]').forEach(d => d.close());
     $('app').hidden = true; $('login').hidden = false; $('login-error').textContent = msg;
   }
 
   // يعرض اللوحة فورًا ويحمّل كل البيانات في نفس الوقت
+  // المدير العام: كل التبويبات. مسؤول القسم: تبويب الشكاوي فقط
   async function open() {
+    access = await api('/rest/v1/rpc/my_access', { method: 'POST', body: {} });
+    if (!access?.admin && !access?.departments?.length) return logout('هذا الحساب لا يملك صلاحية الدخول للوحة.');
     $('login').hidden = true; $('app').hidden = false;
+    document.querySelectorAll('[data-tab]').forEach(b => b.hidden = !access.admin && b.dataset.tab !== 'complaints');
+    cSetup(); cWatch();
+    if (!access.admin) { tab('complaints'); return Promise.all([cLoad(), loadTexts()]); }
     if (!apps.length) $('rows').innerHTML = '<tr><td colspan="7" class="loading">جارٍ التحميل…</td></tr>';
-    const [ok] = await Promise.all([api('/rest/v1/rpc/is_admin', { method: 'POST', body: {} }), load(), loadSettings(), loadJobs()]);
-    if (!ok) logout('هذا الحساب لا يملك صلاحية الإدارة.');
+    await Promise.all([load(), loadSettings(), loadJobs(), cLoad()]);
   }
 
   $('login-form').addEventListener('submit', async e => {
@@ -315,8 +320,9 @@
     ['نموذج التسجيل', /^(reg\.|sec\.|f\.|yes$|no$|docs?\.|side\.|file\.|consent$|submit$|sending$|uploading$|saving$)/],
     ['رسائل الأخطاء', /^(e\.|m\.)/],
     ['سياسة الخصوصية', /^priv\./],
-    ['صفحة تابع طلبك', /^(track\.|st\.)/],
-    ['رسائل واتساب', /^wa\./],
+    ['صفحة تابع طلبك', /^(track\.|c?st\.)/],
+    ['صفحة الشكاوي', /^(cmp\.|dep\.)/],
+    ['رسائل واتساب', /^wac?\./],
     ['صفحة غير موجودة', /^nf\./]
   ];
   const DEF = I18N.DEFAULTS;
@@ -372,6 +378,140 @@
     $('text-dlg').close(); await loadTexts(); toast('تم استرجاع النص الأصلي');
   });
 
+
+  // ===== الشكاوي والاستفسارات =====
+  // المدير العام يرى كل الأقسام ويحوّل بينها. مسؤول القسم يرى قسمه فقط (الحماية الفعلية في RLS بقاعدة البيانات)
+  const C_STATUS = { new: 'جديدة', in_progress: 'قيد المعالجة', resolved: 'تم الحل' };
+  const C_KIND = { complaint: 'شكوى', question: 'استفسار' };
+  const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance'];
+  const deptName = d => DEF['dep.' + d]?.[0] || d;
+  let complaints = [], cur = null, cTimer = null;
+  function cSetup() {
+    const mine = access.admin ? DEPTS : DEPTS.filter(d => access.departments.includes(d));
+    $('c-fdept').innerHTML = (mine.length > 1 ? '<option value="">كل الأقسام</option>' : '') + mine.map(d => `<option value="${d}">${esc(deptName(d))}</option>`).join('');
+    $('c-fdept').hidden = mine.length < 2;
+    $('c-role').hidden = access.admin;
+    $('c-role').textContent = 'تظهر لك شكاوى: ' + mine.map(deptName).join('، ');
+  }
+  async function cLoad() {
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const part = await api(`/rest/v1/complaints?select=*&order=ref_no.desc&limit=1000&offset=${from}`);
+      all.push(...part); if (part.length < 1000) break;
+    }
+    complaints = all; cRender();
+  }
+  function cFiltered() {
+    const q = norm($('c-q').value), d = $('c-fdept').value, k = $('c-fkind').value, st = $('c-fstatus').value;
+    let num = q.replace(/[\s\-+#]/g, '');
+    num = /^\d+$/.test(num) ? num : '';
+    const tail = num.replace(/^(00966|966|0)/, '');
+    return complaints.filter(c => (!d || c.department === d) && (!k || c.kind === k) && (!st || c.status === st) &&
+      (!q || norm(c.full_name).includes(q) || (num && (String(c.ref_no) === num || (tail.length >= 4 && c.phone.includes(tail))))));
+  }
+  function cRender() {
+    const n = s => complaints.filter(c => c.status === s).length, fresh = n('new');
+    $('c-badge').hidden = !fresh; $('c-badge').textContent = fresh;
+    document.title = (fresh ? `(${fresh}) ` : '') + 'لوحة الإدارة | Rider Buy';
+    $('c-stats').innerHTML = [['', 'كل الشكاوى', complaints.length], ['new', 'جديدة'], ['in_progress', 'قيد المعالجة'], ['resolved', 'تم الحل']]
+      .map(([k, t, v]) => `<button class="stat ${k}" data-cs="${k}"><b>${v ?? n(k)}</b><span>${t}</span></button>`).join('');
+    const list = cFiltered();
+    $('c-rows').innerHTML = list.map(c => `<tr>
+      <td data-l="رقم الشكوى">${c.ref_no}</td><td data-l="الاسم">${esc(c.full_name)}</td><td data-l="الجوال"><bdi dir="ltr">${esc(local(c.phone))}</bdi></td>
+      <td data-l="القسم">${esc(deptName(c.department))}</td><td data-l="النوع"><span class="badge kind">${C_KIND[c.kind]}</span></td>
+      <td data-l="التاريخ">${date(c.created_at)}</td><td data-l="الحالة"><span class="badge ${c.status}">${C_STATUS[c.status]}</span></td>
+      <td><button class="btn small" data-cid="${c.id}">التفاصيل</button></td></tr>`).join('');
+    $('c-empty').hidden = !!list.length;
+  }
+  ['c-q', 'c-fdept', 'c-fkind', 'c-fstatus'].forEach(i => $(i).addEventListener('input', cRender));
+  $('c-stats').onclick = e => { const b = e.target.closest('[data-cs]'); if (b) { $('c-fstatus').value = b.dataset.cs; cRender(); } };
+  $('c-refresh').onclick = guard(async () => { await cLoad(); toast('تم التحديث'); });
+
+  const cFields = c => [['رقم الشكوى', c.ref_no], ['التاريخ', date(c.created_at)], ['القسم', deptName(c.department)], ['النوع', C_KIND[c.kind]],
+    ['الحالة', C_STATUS[c.status]], ['الاسم', c.full_name], ['الجوال', local(c.phone)], ['كود المتابعة', c.track_code]];
+  function cWa() {
+    const a = $('c-wa'); if (!a || !cur) return;
+    const tpl = k => texts[k]?.ar || DEF[k][0];
+    const fill = s => s.replace(/\{name\}/g, cur.full_name.split(' ')[0]).replace(/\{ref\}/g, cur.ref_no)
+      .replace(/\{link\}/g, new URL('track.html?type=complaint', location.href).href).replace(/\{code\}/g, cur.track_code);
+    a.href = 'https://wa.me/' + cur.phone.replace(/\D/g, '') + '?text=' + encodeURIComponent(fill(tpl('wac.' + cur.status)) + '\n' + fill(tpl('wac.track')));
+    a.textContent = 'إبلاغه عبر واتساب: ' + C_STATUS[cur.status];
+  }
+  function cDetail() {
+    const c = cur;
+    $('c-detail').innerHTML = `
+      <h2>${esc(c.full_name)} <span class="badge kind">${C_KIND[c.kind]}</span></h2>
+      <dl>${cFields(c).map(([k, v]) => `<div><dt>${k}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('')}</dl>
+      <h3>الرسالة</h3><p class="msg-box">${esc(c.message)}</p>
+      <p class="row"><a class="btn small ok" id="c-wa" target="_blank" rel="noopener"></a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(c.phone.slice(1))}">محادثة فارغة</a></p>
+      <h3>الحالة</h3>
+      <div class="row"><button class="btn small" data-cset="in_progress">قيد المعالجة</button><button class="btn small ok" data-cset="resolved">تم الحل</button></div>
+      <label class="row">تعديل الحالة <select id="c-status">${Object.entries(C_STATUS).map(([k, v]) => `<option value="${k}"${k === c.status ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      ${access.admin ? `<label class="row">تحويل لقسم آخر <select id="c-move">${DEPTS.map(d => `<option value="${d}"${d === c.department ? ' selected' : ''}>${esc(deptName(d))}</option>`).join('')}</select></label>` : ''}
+      <h3>ملاحظات داخلية</h3>
+      <ul id="c-notes"></ul>
+      <form id="c-note-form"><textarea required maxlength="2000" rows="3" aria-label="ملاحظة جديدة" placeholder="أضف ملاحظة…"></textarea><button class="btn small">إضافة الملاحظة</button></form>
+      ${access.admin ? '<p class="danger"><button class="link" id="c-del">حذف الشكوى نهائيًا</button></p>' : ''}`;
+    cWa();
+    $('c-note-form').onsubmit = guard(async ev => {
+      ev.preventDefault();
+      const t = ev.target.querySelector('textarea'), btn = ev.target.querySelector('button'), body = t.value.trim();
+      if (!body || btn.disabled) return;
+      btn.disabled = true;
+      try { await api('/rest/v1/complaint_notes', { method: 'POST', body: { complaint_id: cur.id, body } }); }
+      finally { btn.disabled = false; }
+      t.value = ''; await cNotes(); toast('تمت إضافة الملاحظة');
+    });
+  }
+  async function cNotes() {
+    const list = await api(`/rest/v1/complaint_notes?select=*&complaint_id=eq.${cur.id}&order=id.desc`);
+    $('c-notes').innerHTML = list.map(n => `<li><p>${esc(n.body)}</p><small>${date(n.created_at)}</small></li>`).join('') || '<li><em>لا توجد ملاحظات</em></li>';
+  }
+  async function cUpdate(body, msg) {
+    const r = await api(`/rest/v1/complaints?id=eq.${cur.id}`, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } });
+    if (!r?.length) throw new Error('NOT_UPDATED');
+    Object.assign(cur, r[0]); cDetail(); await cNotes(); cRender(); toast(msg);
+    const wa = $('c-wa'); wa.classList.remove('pulse'); void wa.offsetWidth; wa.classList.add('pulse');
+  }
+  $('c-rows').onclick = guard(async e => {
+    const b = e.target.closest('[data-cid]'); if (!b) return;
+    cur = complaints.find(c => c.id === b.dataset.cid);
+    cDetail(); $('c-dlg').showModal(); $('c-dlg').scrollTop = 0;
+    await cNotes();
+  });
+  $('c-detail').addEventListener('click', guard(async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.cset) await cUpdate({ status: t.dataset.cset }, 'تم تحديث الحالة: ' + C_STATUS[t.dataset.cset] + ' — اضغط الزر الأخضر لإبلاغه عبر واتساب');
+    if (t.id === 'c-del' && confirm('سيتم حذف الشكوى نهائيًا. هل أنت متأكد؟')) {
+      await api(`/rest/v1/complaints?id=eq.${cur.id}`, { method: 'DELETE' });
+      $('c-dlg').close(); await cLoad(); toast('تم الحذف');
+    }
+  }));
+  $('c-detail').addEventListener('change', guard(async e => {
+    if (e.target.id === 'c-status') await cUpdate({ status: e.target.value }, 'تم تحديث الحالة: ' + C_STATUS[e.target.value]);
+    if (e.target.id === 'c-move' && e.target.value !== cur.department) {
+      if (!confirm('تحويل الشكوى إلى قسم ' + deptName(e.target.value) + '؟')) { e.target.value = cur.department; return; }
+      await cUpdate({ department: e.target.value }, 'تم تحويل الشكوى إلى ' + deptName(e.target.value));
+    }
+  }));
+  $('c-close').onclick = () => $('c-dlg').close();
+  $('c-export').onclick = guard(async () => {
+    const list = cFiltered();
+    if (!list.length) return toast('لا توجد بيانات للتصدير', true);
+    const notesAll = [];
+    for (let from = 0; ; from += 1000) {
+      const part = await api(`/rest/v1/complaint_notes?select=*&order=id.asc&limit=1000&offset=${from}`);
+      notesAll.push(...part); if (part.length < 1000) break;
+    }
+    const rows = [[...cFields(list[0]).map(f => f[0]), 'الرسالة', 'ملاحظات داخلية'],
+      ...list.map(c => [...cFields(c).map(f => f[1]), c.message, notesAll.filter(n => n.complaint_id === c.id).map(n => n.body).join(' | ')])];
+    download(makeXlsx(rows), `riderbuy-complaints-${new Date().toLocaleDateString('en-CA')}.xlsx`);
+  });
+  // الشكاوى الجديدة تظهر وحدها كل دقيقة بدون تحديث الصفحة
+  function cWatch() {
+    clearInterval(cTimer);
+    cTimer = setInterval(() => { if (session && !document.hidden && !$('c-dlg').open) cLoad().catch(() => {}); }, 60000);
+  }
 
   if (session) open().catch(e => { if (e.message !== 'AUTH') logout('تعذر تحميل البيانات. سجّل الدخول من جديد.'); });
   else document.documentElement.classList.remove('has-session');

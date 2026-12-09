@@ -165,6 +165,7 @@ ${docPair('registration', 'car', 'car')}
 page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub') + `
 <section class="form-section"><div class="wrap narrow">
 <form id="track" class="panel-card track-form" novalidate>
+<div class="track-tabs" role="tablist"><button type="button" role="tab" data-type="app" aria-selected="true" data-i18n="track.tab_app">${ar('track.tab_app')}</button><button type="button" role="tab" data-type="complaint" aria-selected="false" data-i18n="track.tab_cmp">${ar('track.tab_cmp')}</button></div>
 <div class="field"><label for="t-phone" data-i18n="f.phone">${ar('f.phone')}</label><input id="t-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
 <div class="field"><label for="t-code" data-i18n="reg.code">${ar('reg.code')}</label><input id="t-code" name="code" autocomplete="off" dir="ltr" class="code-input" data-i18n-ph="track.code_ph" placeholder="${ar('track.code_ph')}"></div>
 <div id="t-alert" class="alert" role="alert" hidden></div>
@@ -172,6 +173,30 @@ page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub') 
 </form>
 <div id="t-result" class="track-result" role="status" tabindex="-1" hidden></div>
 </div></section>`, { extra: '\n<script src="js/track.js"></script>' });
+
+// الشكاوي والاستفسارات: الأقسام هنا لازم تطابق جدول departments في 007_complaints.sql
+const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance'];
+const cfield = (id, labelKey, input, wide = '') => `<div class="field${wide}"><label for="${id}" data-i18n="${labelKey}">${ar(labelKey)}</label>${input}</div>`;
+page('complaints.html', 'complaints', 'cmp.title', pageHead('cmp.title', 'cmp.sub') + `
+<section class="form-section"><div class="wrap narrow">
+<div id="c-success" class="success" role="status" tabindex="-1" hidden>
+<svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
+${tx('cmp.success', 'h2')}<p class="ref">${tx('cmp.ref')}: <b id="c-ref" dir="ltr"></b></p>
+<div class="track-box">${tx('reg.code')}<b id="c-code" dir="ltr"></b>${tx('cmp.code_hint', 'small')}</div>
+<p class="row center-row"><a class="btn" href="track.html?type=complaint">${tx('cmp.track')}</a><button type="button" class="btn ghost dark" id="c-again">${tx('cmp.new')}</button></p></div>
+<form id="cmp" class="panel-card" novalidate>
+<div id="c-alert" class="alert" role="alert" hidden></div>
+<div class="fields">
+${cfield('c-name', 'cmp.name', '<input id="c-name" name="full_name" autocomplete="name" maxlength="100">')}
+${cfield('c-phone', 'f.phone', '<input id="c-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr">')}
+${cfield('c-dept', 'cmp.dept', `<select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">${ar('cmp.dept_ph')}</option>${DEPTS.map(d => `<option value="${d}" data-i18n="dep.${d}">${ar('dep.' + d)}</option>`).join('')}</select>`)}
+<div class="field"><span class="label" id="l-kind" data-i18n="cmp.kind">${ar('cmp.kind')}</span><div class="choices" role="radiogroup" aria-labelledby="l-kind"><label><input type="radio" name="kind" value="complaint"> ${tx('cmp.complaint')}</label><label><input type="radio" name="kind" value="question"> ${tx('cmp.question')}</label></div></div>
+${cfield('c-msg', 'cmp.msg', `<textarea id="c-msg" name="message" rows="6" maxlength="1000" data-i18n-ph="cmp.msg_ph" placeholder="${ar('cmp.msg_ph')}"></textarea><small class="counter" id="c-count" dir="ltr">0 / 1000</small>`, ' wide')}
+</div>
+<div class="hp" aria-hidden="true"><label>${tx('hp')}<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span>${tx('cmp.submit', 'span', 'class="label"')}</button>
+</form>
+</div></section>`, { extra: '\n<script src="js/complaints.js"></script>' });
 
 page('about.html', 'about', 'about.title', pageHead('about.title', 'about.sub') + `
 <section><div class="wrap narrow prose">${tx('about.p1', 'p', 'class="lead-dark"')}${tx('about.p2', 'p')}</div></section>
