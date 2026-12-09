@@ -445,7 +445,6 @@ body.is-sending{overflow:hidden}
 /* صفحة تابع طلبك */
 .track-form{display:grid;gap:14px}
 .code-input{text-transform:uppercase;letter-spacing:3px;font-family:"Plus Jakarta Sans",monospace!important;font-weight:800}
-.link-btn{justify-self:start;background:none;border:0;padding:0;color:var(--orange);font:700 .95rem var(--font);cursor:pointer;text-decoration:underline}
 .track-result{margin-top:22px;background:#fff;border:1px solid var(--line);border-top:6px solid #2f6fde;border-radius:22px;padding:28px 24px;text-align:center;box-shadow:var(--sh-lg)}
 .track-result .hello{margin:0;color:var(--muted);font-weight:700}
 .track-result h2{margin:6px 0 18px;font-size:1.35rem}

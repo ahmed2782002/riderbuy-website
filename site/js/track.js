@@ -1,4 +1,4 @@
-// صفحة "تابع طلبك": رقم الجوال + كود المتابعة (أو تاريخ الميلاد للطلبات القديمة)
+// صفحة "تابع طلبك": رقم الجوال (أرقام فقط) + كود المتابعة
 (() => {
   const { t } = I18N;
   const form = document.getElementById('track');
@@ -6,26 +6,22 @@
   const alertBox = document.getElementById('t-alert');
   const result = document.getElementById('t-result');
   const submit = form.querySelector('[type=submit]');
-  const sw = document.getElementById('t-switch');
-  let mode = 'code', data = null, alertKey = '';
+  let data = null, alertKey = '';
 
-  const digits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\s\-()]/g, '');
-  const saPhone = s => { const m = digits(s).match(/^(?:\+966|00966|966|0)?(5\d{8})$/); return m ? '+966' + m[1] : null; };
+  // الأرقام العربية/الفارسية تتحول لإنجليزية، وأي شيء غير رقم يُحذف
+  const onlyDigits = s => s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, '');
+  // أرقام فقط: 05XXXXXXXX أو 5XXXXXXXX أو 9665XXXXXXXX
+  const saPhone = s => { const m = /^\d+$/.test(s) && s.match(/^(?:966|0)?(5\d{8})$/); return m ? '+966' + m[1] : null; };
+  const CODE = /^[0-9A-F]{8}$/;
 
-  function setMode(m) {
-    mode = m;
-    form.querySelector('[data-mode=code]').hidden = m !== 'code';
-    form.querySelector('[data-mode=birth]').hidden = m !== 'birth';
-    sw.dataset.i18n = m === 'code' ? 'track.no_code' : 'track.use_code';
-    sw.textContent = t(sw.dataset.i18n);
-  }
-  sw.onclick = () => setMode(mode === 'code' ? 'birth' : 'code');
+  $('phone').addEventListener('input', e => { const v = onlyDigits(e.target.value).slice(0, 12); if (v !== e.target.value) e.target.value = v; });
+  $('code').addEventListener('input', e => { const v = e.target.value.toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 8); if (v !== e.target.value) e.target.value = v; });
 
   // البيانات المحفوظة من صفحة التسجيل على نفس الجهاز
   try {
     const saved = JSON.parse(localStorage.getItem('rb_track'));
-    if (saved?.phone) $('phone').value = saved.phone;
-    if (saved?.code) $('code').value = saved.code;
+    if (saved?.phone) $('phone').value = onlyDigits(String(saved.phone)).slice(0, 12);
+    if (saved?.code) $('code').value = String(saved.code).toUpperCase().replace(/[^0-9A-F]/g, '').slice(0, 8);
   } catch {}
 
   const show = key => { alertKey = key; alertBox.textContent = key ? t(key) : ''; alertBox.hidden = !key; };
@@ -44,23 +40,22 @@
       <dl><div><dt>${esc(t('track.ref'))}</dt><dd dir="ltr">#${esc(data.ref)}</dd></div><div><dt>${esc(t('track.date'))}</dt><dd>${esc(date(data.created_at))}</dd></div></dl>`;
     result.hidden = false;
   }
-  document.addEventListener('rb:lang', () => { setMode(mode); if (alertKey) show(alertKey); render(); });
+  document.addEventListener('rb:lang', () => { if (alertKey) show(alertKey); render(); });
 
   let busy = false; // يمنع إرسال البحث أكثر من مرة في نفس الوقت
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (busy) return;
     show(''); data = null; render();
-    const phone = saPhone($('phone').value);
-    const code = $('code').value.trim().toUpperCase(), birth = $('birth').value;
+    const raw = $('phone').value.trim(), phone = saPhone(raw);
+    const code = $('code').value.trim().toUpperCase();
     if (!phone) { show('e.phone'); $('phone').focus(); return; }
-    if (mode === 'code' ? !/^[0-9A-F]{8}$/.test(code) : !birth) { show('e.track'); (mode === 'code' ? $('code') : $('birth')).focus(); return; }
+    if (!CODE.test(code)) { show('e.track'); $('code').focus(); return; }
     busy = true; submit.disabled = true; submit.classList.add('loading');
     try {
-      data = await RB.request('/rest/v1/rpc/track_application', { method: 'POST',
-        body: { p_phone: phone, p_code: mode === 'code' ? code : null, p_birth: mode === 'birth' ? birth : null } });
+      data = await RB.request('/rest/v1/rpc/track_application', { method: 'POST', body: { p_phone: phone, p_code: code } });
       if (!data) return show('track.not_found');
-      try { localStorage.setItem('rb_track', JSON.stringify({ phone: $('phone').value, code: mode === 'code' ? code : '' })); } catch {}
+      try { localStorage.setItem('rb_track', JSON.stringify({ phone: raw, code })); } catch {}
       render();
       result.scrollIntoView({ block: 'center', behavior: 'smooth' }); result.focus({ preventScroll: true });
     } catch (err) {
@@ -69,6 +64,5 @@
     } finally { busy = false; submit.disabled = false; submit.classList.remove('loading'); }
   });
   // نفس الجهاز الذي قدّم منه: تظهر الحالة مباشرة
-  if (saPhone($('phone').value) && /^[0-9A-F]{8}$/.test($('code').value)) form.requestSubmit();
-  $('code').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^0-9A-F]/g, ''); });
+  if (saPhone($('phone').value) && CODE.test($('code').value)) form.requestSubmit();
 })();

@@ -165,10 +165,8 @@ ${docPair('registration', 'car', 'car')}
 page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub') + `
 <section class="form-section"><div class="wrap narrow">
 <form id="track" class="panel-card track-form" novalidate>
-<div class="field"><label for="t-phone" data-i18n="f.phone">${ar('f.phone')}</label><input id="t-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
-<div class="field" data-mode="code"><label for="t-code" data-i18n="reg.code">${ar('reg.code')}</label><input id="t-code" name="code" autocomplete="off" maxlength="8" dir="ltr" class="code-input" data-i18n-ph="track.code_ph" placeholder="${ar('track.code_ph')}"></div>
-<div class="field" data-mode="birth" hidden><label for="t-birth" data-i18n="f.birth_date">${ar('f.birth_date')}</label><input id="t-birth" name="birth" type="date"></div>
-<button type="button" class="link-btn" id="t-switch" data-i18n="track.no_code">${ar('track.no_code')}</button>
+<div class="field"><label for="t-phone" data-i18n="f.phone">${ar('f.phone')}</label><input id="t-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
+<div class="field"><label for="t-code" data-i18n="reg.code">${ar('reg.code')}</label><input id="t-code" name="code" autocomplete="off" dir="ltr" class="code-input" data-i18n-ph="track.code_ph" placeholder="${ar('track.code_ph')}"></div>
 <div id="t-alert" class="alert" role="alert" hidden></div>
 <button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span>${tx('track.btn', 'span', 'class="label"')}</button>
 </form>
