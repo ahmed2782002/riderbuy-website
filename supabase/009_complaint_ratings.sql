@@ -6,7 +6,7 @@ begin;
 
 -- أقسام جديدة: يتابعها المدير العام بنفسه (مفيش مسؤولين ليها، فتظهر له هو بس)
 insert into public.departments (slug, sort) values
-  ('jahez', 5), ('keemart', 6), ('ninja', 7), ('maqadi', 8), ('the_chefs', 9)
+  ('jahez', 5), ('keemart', 6), ('ninja', 7), ('ninja_maqadi', 8), ('the_chefs', 9)
 on conflict do nothing;
 
 -- مين حل الشكوى ومتى (يتسجل تلقائيًا، ومحدش يقدر يكتبه بنفسه)

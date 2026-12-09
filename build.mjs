@@ -176,7 +176,7 @@ page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub') 
 </div></section>`, { extra: '\n<script src="js/track.js"></script>' });
 
 // الشكاوي والاستفسارات: الأقسام هنا لازم تطابق جدول departments في 007_complaints.sql
-const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'maqadi', 'the_chefs'];
+const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs'];
 const cfield = (id, labelKey, input, wide = '') => `<div class="field${wide}"><label for="${id}" data-i18n="${labelKey}">${ar(labelKey)}</label>${input}</div>`;
 page('complaints.html', 'complaints', 'cmp.title', pageHead('cmp.title', 'cmp.sub') + `
 <section class="form-section"><div class="wrap narrow">

@@ -392,7 +392,7 @@
   // المدير العام يرى كل الأقسام ويحوّل بينها. مسؤول القسم يرى قسمه فقط (الحماية الفعلية في RLS بقاعدة البيانات)
   const C_STATUS = { new: 'جديدة', in_progress: 'قيد المعالجة', resolved: 'تم الحل' };
   const C_KIND = { complaint: 'شكوى', question: 'استفسار' };
-  const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'maqadi', 'the_chefs'];
+  const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs'];
   const deptName = d => DEF['dep.' + d]?.[0] || d;
   let complaints = [], cur = null, cTimer = null, staff = [];
   // اسم المسؤول الموجّهة له الشكوى (المدير يقرأ كل المسؤولين، والمسؤول يقرأ نفسه فقط)

@@ -108,7 +108,7 @@ await as('keeta', "update public.complaints set status='in_progress' where depar
 check('إعادة فتح الشكوى تمسح اللي حلها', (await as('admin', "select resolved_by from public.complaints where department='keeta'"))[0].resolved_by === null);
 await as('admin', "delete from public.complaints where department='keeta'");
 check('التقييم يفضل بعد حذف الشكوى', (await as('owner', 'select public.complaint_ratings_report() as r'))[0].r.length === 1);
-for (const d of ['jahez', 'keemart', 'ninja', 'maqadi', 'the_chefs']) { ip++; check('قسم جديد ' + d, (await err('anon', 'select public.submit_complaint($1::jsonb)', [JSON.stringify({ ...ok, department: d })])) === ''); }
+for (const d of ['jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs']) { ip++; check('قسم جديد ' + d, (await err('anon', 'select public.submit_complaint($1::jsonb)', [JSON.stringify({ ...ok, department: d })])) === ''); }
 check('الأقسام الجديدة تظهر للمدير بس', (await as('admin', "select id from public.complaints where department='ninja'")).length === 1 && (await as('keeta', "select id from public.complaints where department='ninja'")).length === 0);
 const hsRes = await as('admin', `update public.complaints set status='resolved' where assigned_to=${p2.id} returning track_code, phone`);
 ip = 240; await rate(hsRes[0].phone, hsRes[0].track_code, 2, '');
