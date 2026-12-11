@@ -4,7 +4,17 @@
   const T = (k, v) => RB.esc(t(k, v));
   const page = document.body.dataset.page;
   const root = ''; // صفحة 404 فيها <base>، فالروابط النسبية تعمل في كل الصفحات
-  const links = [['index', 'index.html', 'nav.home'], ['jobs', 'jobs.html', 'nav.jobs'], ['register', 'register.html', 'nav.register'], ['track', 'track.html', 'nav.track'], ['complaints', 'complaints.html', 'nav.complaints'], ['about', 'about.html', 'nav.about']];
+  const links = [['index', 'index.html', 'nav.home'], ['jobs', 'jobs.html', 'nav.jobs'], ['register', 'register.html', 'nav.register'], ['track', 'track.html', 'nav.track'], ['complaints', 'complaints.html', 'nav.complaints'], ['store', 'store.html', 'nav.store'], ['about', 'about.html', 'nav.about']];
+  // أيقونات شريط الجوال السفلي
+  const ICO = {
+    index: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    jobs: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    register: '<circle cx="10" cy="8" r="4"/><path d="M3 21c1.3-3.8 4-5.8 7-5.8s5.7 2 7 5.8"/><path d="M19 8v6M16 11h6"/>',
+    track: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>',
+    complaints: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    store: '<path d="M4 9h16l-1.5 11h-13z"/><path d="M8 9l2.5-5M16 9l-2.5-5M9 13v3M15 13v3"/>',
+    about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'
+  };
   const nav = () => links.map(([k, h, key]) => `<a href="${root}${h}"${k === page ? ' aria-current="page"' : ''}>${T(key)}</a>`).join('');
   const globe = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>';
   let settings = null;
@@ -30,6 +40,27 @@
     lb.addEventListener('click', e => { e.stopPropagation(); lb.setAttribute('aria-expanded', box.classList.toggle('open')); });
     box.querySelector('.lang-menu').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) I18N.set(b.dataset.lang); });
   }
+  // الجوال: القائمة مخفية في زر ☰، فنعرض الصفحات كأيقونات في شريط ثابت تحت،
+  // وكل 10 ثواني أيقونة منها تعرض اسمها عشان الزائر يعرف إن الصفحات دي موجودة
+  let qTimer = null, qIdx = 0;
+  function quickbar() {
+    let q = document.getElementById('quickbar');
+    if (!q) { q = document.createElement('nav'); q.id = 'quickbar'; q.className = 'quickbar'; document.body.append(q); }
+    q.setAttribute('aria-label', t('brand'));
+    q.innerHTML = links.map(([k, h, key]) => `<a href="${root}${h}"${k === page ? ' aria-current="page"' : ''} aria-label="${T(key)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span class="tip">${T(key)}</span></a>`).join('');
+    clearInterval(qTimer);
+    const items = [...q.querySelectorAll('a:not([aria-current])')];
+    const hint = () => {
+      if (document.hidden || !matchMedia('(max-width:1100px)').matches) return;
+      items.forEach(a => a.classList.remove('hint'));
+      const a = items[qIdx++ % items.length]; if (!a) return;
+      void a.offsetWidth; a.classList.add('hint');
+      setTimeout(() => a.classList.remove('hint'), 3800);
+    };
+    setTimeout(hint, 1500);
+    qTimer = setInterval(hint, 10000);
+  }
+
   document.addEventListener('click', () => { const b = document.querySelector('.lang.open'); if (b) { b.classList.remove('open'); b.querySelector('.lang-btn').setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') document.dispatchEvent(new Event('click')); });
 
@@ -83,11 +114,11 @@
     });
   }
 
-  header(); footer(); render(); renderJobs();
+  header(); footer(); quickbar(); render(); renderJobs();
   RB.onSettings(s => { settings = s; render(); }).catch(() => {});
   if (document.querySelector('[data-jobs]')) RB.onJobs(j => { jobs = j; renderJobs(); }).catch(() => { jobs ||= []; renderJobs(); });
   if (document.querySelector('[data-faq]')) RB.onFaqs(f => { faqs = f; renderFaqs(); }).catch(() => {});
-  document.addEventListener('rb:lang', () => { header(); footer(); render(); renderJobs(); renderFaqs(); scrolled(); });
+  document.addEventListener('rb:lang', () => { header(); footer(); quickbar(); render(); renderJobs(); renderFaqs(); scrolled(); });
 
   // الرأس يتغير شكله عند التمرير
   const scrolled = () => document.getElementById('header').classList.toggle('scrolled', scrollY > 10);

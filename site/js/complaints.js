@@ -28,7 +28,18 @@
     if (list.some(p => String(p.id) === keep)) el.assigned_to.value = keep;
     if (!list.length) setError('assigned_to', '');
   }
-  el.department.addEventListener('change', fillPeople);
+  el.department.addEventListener('change', () => { fillPeople(); fillUrgent(); });
+  // رسالة عاجلة (تنبيه بصوت للمسؤول): الموارد البشرية (وفاة قريب مثلًا) والصيانة (حادث). لازم تطابق departments.allows_urgent
+  const URGENT = { hr: 'cmp.urgent_hr', car_maintenance: 'cmp.urgent_car' };
+  const urgentField = document.getElementById('c-urgent-field'), urgentHint = document.getElementById('c-urgent-hint');
+  function fillUrgent() {
+    const k = URGENT[el.department.value];
+    urgentField.hidden = !k;
+    if (!k) el.urgent.checked = false;
+    else { urgentHint.dataset.i18n = k; urgentHint.textContent = t(k); }
+    urgentField.classList.toggle('on', !!k && el.urgent.checked);
+  }
+  el.urgent.addEventListener('change', fillUrgent);
   if (RB.configured) RB.request('/rest/v1/rpc/department_people', { method: 'POST', body: {} }).then(r => { people = r || []; fillPeople(); }).catch(() => {});
 
   function setError(name, key) {
@@ -42,7 +53,7 @@
   document.addEventListener('rb:lang', () => {
     form.querySelectorAll('.err').forEach(e => { e.textContent = e.dataset.key ? t(e.dataset.key) : ''; });
     if (alertBox.dataset.key) show(alertBox.dataset.key);
-    fillPeople();
+    fillPeople(); fillUrgent();
   });
   form.addEventListener('input', e => { const f = e.target.closest('.field'); if (f?.classList.contains('invalid') && e.target.name) setError(e.target.name, ''); });
   form.addEventListener('change', e => { const f = e.target.closest('.field'); if (f?.classList.contains('invalid') && e.target.name) setError(e.target.name, ''); });
@@ -60,7 +71,7 @@
     Object.entries(errs).forEach(([k, v]) => setError(k, v));
     const first = Object.keys(errs).find(k => errs[k]);
     if (first) { (form.querySelector(`[name=${first}]`)).focus(); return null; }
-    return { full_name: name, phone: saPhone(el.phone.value), department: el.department.value, kind: el.kind.value, message: msg, ...(personField.hidden ? {} : { assigned_to: el.assigned_to.value }) };
+    return { full_name: name, phone: saPhone(el.phone.value), department: el.department.value, kind: el.kind.value, message: msg, urgent: !urgentField.hidden && el.urgent.checked, ...(personField.hidden ? {} : { assigned_to: el.assigned_to.value }) };
   }
 
   let busy = false;
@@ -87,7 +98,7 @@
   });
 
   document.getElementById('c-again').onclick = () => {
-    form.reset(); fillPeople(); count.textContent = '0 / 1000'; success.hidden = true; form.hidden = false; el.full_name.focus();
+    form.reset(); fillPeople(); fillUrgent(); count.textContent = '0 / 1000'; success.hidden = true; form.hidden = false; el.full_name.focus();
   };
   if (!RB.configured) show('m.NOT_CONFIGURED');
 })();

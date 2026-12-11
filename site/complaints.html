@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; frame-src blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f1f38">
@@ -11,8 +11,8 @@
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=f3e96aa7">
-<script src="js/i18n.js?v=86a3f1b3"></script>
+<link rel="stylesheet" href="css/style.css?v=1d5ac1d3">
+<script src="js/i18n.js?v=ca5ce9e9"></script>
 </head>
 <body data-page="complaints" data-title="cmp.title">
 <header id="header"></header>
@@ -29,9 +29,10 @@
 <div class="fields">
 <div class="field"><label for="c-name" data-i18n="cmp.name">الاسم</label><input id="c-name" name="full_name" autocomplete="name" maxlength="100"></div>
 <div class="field"><label for="c-phone" data-i18n="f.phone">رقم الجوال</label><input id="c-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr"></div>
-<div class="field"><label for="c-dept" data-i18n="cmp.dept">القسم</label><select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">اختر القسم</option><option value="keeta" data-i18n="dep.keeta">كيتا</option><option value="hungerstation" data-i18n="dep.hungerstation">هنقرستيشن</option><option value="accounts" data-i18n="dep.accounts">الحسابات</option><option value="car_maintenance" data-i18n="dep.car_maintenance">صيانة السيارات</option><option value="jahez" data-i18n="dep.jahez">جاهز</option><option value="keemart" data-i18n="dep.keemart">كيمارت</option><option value="ninja" data-i18n="dep.ninja">نينجا</option><option value="ninja_maqadi" data-i18n="dep.ninja_maqadi">نينجا مقاضي</option><option value="the_chefs" data-i18n="dep.the_chefs">ذا شيفز</option></select></div>
+<div class="field"><label for="c-dept" data-i18n="cmp.dept">القسم</label><select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">اختر القسم</option><option value="keeta" data-i18n="dep.keeta">كيتا</option><option value="hungerstation" data-i18n="dep.hungerstation">هنقرستيشن</option><option value="accounts" data-i18n="dep.accounts">الحسابات</option><option value="car_maintenance" data-i18n="dep.car_maintenance">صيانة السيارات</option><option value="jahez" data-i18n="dep.jahez">جاهز</option><option value="keemart" data-i18n="dep.keemart">كيمارت</option><option value="ninja" data-i18n="dep.ninja">نينجا</option><option value="ninja_maqadi" data-i18n="dep.ninja_maqadi">نينجا مقاضي</option><option value="the_chefs" data-i18n="dep.the_chefs">ذا شيفز</option><option value="hr" data-i18n="dep.hr">الموارد البشرية (شؤون المناديب)</option><option value="development" data-i18n="dep.development">التطوير</option></select></div>
 <div class="field" id="c-person-field" hidden><label for="c-person" data-i18n="cmp.person">المسؤول</label><select id="c-person" name="assigned_to"></select></div>
 <div class="field"><span class="label" id="l-kind" data-i18n="cmp.kind">نوع الرسالة</span><div class="choices" role="radiogroup" aria-labelledby="l-kind"><label><input type="radio" name="kind" value="complaint"> <span data-i18n="cmp.complaint">شكوى</span></label><label><input type="radio" name="kind" value="question"> <span data-i18n="cmp.question">استفسار</span></label></div></div>
+<div class="field wide urgent-field" id="c-urgent-field" hidden><label class="check urgent-check"><input type="checkbox" name="urgent" id="c-urgent"><span><b data-i18n="cmp.urgent">رسالة عاجلة</b><small id="c-urgent-hint" data-i18n="cmp.urgent_hr">للحالات الطارئة فقط، مثل وفاة قريب. تصل للمسؤول فورًا بتنبيه صوتي.</small></span></label></div>
 <div class="field wide"><label for="c-msg" data-i18n="cmp.msg">تفاصيل الشكوى أو الاستفسار</label><textarea id="c-msg" name="message" rows="6" maxlength="1000" data-i18n-ph="cmp.msg_ph" placeholder="اكتب التفاصيل هنا…"></textarea><small class="counter" id="c-count" dir="ltr">0 / 1000</small></div>
 </div>
 <div class="hp" aria-hidden="true"><label><span data-i18n="hp">اتركه فارغًا</span><input name="website" tabindex="-1" autocomplete="off"></label></div>
@@ -42,7 +43,7 @@
 <footer id="footer"></footer>
 <script src="js/config.js?v=e2aaf121"></script>
 <script src="js/api.js?v=ed8486b2"></script>
-<script src="js/common.js?v=40186bc3"></script>
-<script src="js/complaints.js?v=0e53ebf3"></script>
+<script src="js/common.js?v=a3acbc26"></script>
+<script src="js/complaints.js?v=7b11bcbf"></script>
 </body>
 </html>

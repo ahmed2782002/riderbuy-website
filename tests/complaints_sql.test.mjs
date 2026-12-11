@@ -7,7 +7,7 @@ const R = fileURLToPath(new URL('../', import.meta.url));
 const db = new PGlite();
 const run = async f => { try { await db.exec(r(R + f, 'utf8')); } catch (e) { console.log('LOAD FAIL', f, e.message); process.exit(1); } };
 await run('tests/supabase_stub.sql');
-for (const f of ['schema.sql', '002_doc_backs_and_jobs.sql', '003_faqs_and_texts.sql', '004_tracking.sql', '005_input_hardening.sql', '006_track_code_only.sql', '007_complaints.sql', '008_complaint_assignee.sql', '009_complaint_ratings.sql']) await run('supabase/' + f);
+for (const f of ['schema.sql', '002_doc_backs_and_jobs.sql', '003_faqs_and_texts.sql', '004_tracking.sql', '005_input_hardening.sql', '006_track_code_only.sql', '007_complaints.sql', '008_complaint_assignee.sql', '009_complaint_ratings.sql', '010_hr_urgent_store.sql']) await run('supabase/' + f);
 const U = { admin: '00000000-0000-0000-0000-000000000001', keeta: '00000000-0000-0000-0000-00000000000a', hs1: '00000000-0000-0000-0000-00000000000b', hs2: '00000000-0000-0000-0000-00000000000c', nobody: '00000000-0000-0000-0000-00000000000d', owner: '00000000-0000-0000-0000-00000000000e' };
 await db.exec(`insert into auth.users values ${Object.entries(U).map(([k, v]) => `('${v}','${k === 'owner' ? 'MrMody572002' : k}@gmail.com')`).join(',')};
   insert into public.admins values ('${U.admin}'), ('${U.owner}');
@@ -114,4 +114,43 @@ const hsRes = await as('admin', `update public.complaints set status='resolved' 
 ip = 240; await rate(hsRes[0].phone, hsRes[0].track_code, 2, '');
 const rep2 = (await as('owner', 'select public.complaint_ratings_report() as r'))[0].r;
 check('حل الأدمن يُحسب له، ووصف فاضي مسموح', rep2[0].points === 2 && rep2[0].is_admin === true && rep2[0].comment === null);
+
+// ===== 010: الموارد البشرية والتطوير والرسائل العاجلة والمتجر =====
+const HR = '00000000-0000-0000-0000-0000000000f1', DEV = '00000000-0000-0000-0000-0000000000f2';
+await db.exec(`insert into auth.users values ('${HR}','hr@gmail.com'),('${DEV}','abdelaleem@gmail.com');
+  insert into public.department_staff (user_id, department) values ('${HR}','hr'),('${DEV}','development');`);
+U.hr = HR; U.dev = DEV;
+ip = 300; check('شكوى عاجلة للموارد البشرية', (await err('anon', 'select public.submit_complaint($1::jsonb)', [JSON.stringify({ ...ok, department: 'hr', urgent: true, message: 'توفي والد المندوب ومحتاج إجازة' })])) === '');
+ip++; await err('anon', 'select public.submit_complaint($1::jsonb)', [JSON.stringify({ ...ok, department: 'car_maintenance', urgent: true, message: 'حصل حادث للسيارة على الطريق' })]);
+ip++; await err('anon', 'select public.submit_complaint($1::jsonb)', [JSON.stringify({ ...ok, department: 'development', urgent: true, message: 'اقتراح تطوير للموقع' })]);
+const hrRows = await as('hr', 'select department, urgent from public.complaints');
+check('الموارد البشرية تشوف شكاويها بس وعاجلة', hrRows.length === 1 && hrRows[0].department === 'hr' && hrRows[0].urgent === true);
+check('الصيانة تقبل العاجل', (await as('admin', "select urgent from public.complaints where department='car_maintenance' and urgent")).length === 1);
+const dv = await as('dev', 'select department, urgent from public.complaints');
+check('التطوير يشوف قسمه بس، والعاجل يتجاهل في قسم مش مسموح', dv.length === 1 && dv[0].department === 'development' && dv[0].urgent === false);
+check('المسؤول لا يغيّر العاجل', (await err('hr', 'update public.complaints set urgent=false')).length > 0);
+
+// المتجر
+check('الزائر لا يضيف منتج', (await err('anon', "insert into public.store_products (name, price) values ('شنطة', 100)")).length > 0);
+check('أدمن عادي لا يضيف منتج', (await err('admin', "insert into public.store_products (name, price) values ('شنطة', 100)")).length > 0);
+const prod = (await as('owner', "insert into public.store_products (name, description, price) values ('شنطة توصيل', 'شنطة حرارية', 150) returning id"))[0].id;
+await as('owner', "insert into public.store_products (name, price, active) values ('خوذة قديمة', 80, false)");
+check('الزائر يشوف المنتجات الظاهرة بس', (await as('anon', 'select name from public.store_products')).length === 1);
+const order = p => err('anon', 'select public.place_store_order($1::jsonb)', [JSON.stringify({ product_id: prod, full_name: 'محمد أحمد', whatsapp: '0501234567', quantity: 2, ...p })]);
+ip = 400; check('طلب شراء صحيح', (await order({})) === '');
+for (const [n, p, e] of [['واتساب فيه حروف', { whatsapp: '05o1234567' }, 'INVALID:whatsapp'], ['واتساب فيه +', { whatsapp: '+966501234567' }, 'INVALID:whatsapp'],
+  ['كمية غلط', { quantity: 50 }, 'INVALID:quantity'], ['منتج مخفي', { product_id: prod + 1 }, 'INVALID:product'], ['ملاحظة فيها كود', { note: '<b>' }, 'INVALID:note']]) {
+  ip++; check('المتجر يرفض ' + n, (await order(p)).includes(e));
+}
+ip++; await order({ whatsapp: '00201001234567', quantity: 1 });
+const ords = await as('owner', 'select id, whatsapp, unit_price, product_name, quantity from public.store_orders order by ref_no');
+check('الواتساب يتحول لصيغة دولية', ords[0].whatsapp === '966501234567' && ords[1].whatsapp === '201001234567' && ords[0].product_name === 'شنطة توصيل' && +ords[0].unit_price === 150);
+check('الزائر وأدمن عادي ما يشوفوش الطلبات', (await err('anon', 'select * from public.store_orders')).length > 0 && (await as('admin', 'select * from public.store_orders')).length === 0);
+check('البيع بالتحويل لازم صورة', (await err('owner', `update public.store_orders set status='sold', paid_amount=300, payment_method='transfer' where id='${ords[0].id}'`)).length > 0);
+check('البيع بدون مبلغ يُرفض', (await err('owner', `update public.store_orders set status='sold', payment_method='cash' where id='${ords[0].id}'`)).length > 0);
+const sold = (await as('owner', `update public.store_orders set status='sold', paid_amount=300, payment_method='transfer', proof_path='proofs/a.jpg' where id='${ords[0].id}' returning closed_by, closed_at`))[0];
+check('قفل الطلب يسجل مين قفله', sold.closed_by === U.owner && !!sold.closed_at);
+const canc = (await as('owner', `update public.store_orders set status='cancelled', paid_amount=5, payment_method='cash' where id='${ords[1].id}' returning paid_amount`))[0];
+check('الإلغاء ما يحتفظش بفلوس', canc.paid_amount === null);
+check('المدير الأساسي لا يغيّر اسم المنتج في الطلب', (await err('owner', "update public.store_orders set product_name='x'")).length > 0);
 console.log(`\n${res.filter(Boolean).length}/${res.length} passed`); process.exit(res.every(Boolean) ? 0 : 1);

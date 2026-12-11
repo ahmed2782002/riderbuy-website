@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 
 const S = new URL('./site/', import.meta.url);
 // سياسة الحماية من XSS: لا يعمل أي سكربت إلا ملفات الموقع نفسه (GitHub Pages لا يقرأ ملف _headers)
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; frame-src blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'";
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; frame-src blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'";
 const ctx = {
   window: {}, navigator: { languages: [] }, localStorage: { getItem: () => 'ar', setItem() {} },
   setTimeout() {}, requestAnimationFrame() {}, CustomEvent: class {},
@@ -176,7 +176,7 @@ page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub') 
 </div></section>`, { extra: '\n<script src="js/track.js"></script>' });
 
 // الشكاوي والاستفسارات: الأقسام هنا لازم تطابق جدول departments في 007_complaints.sql
-const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs'];
+const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs', 'hr', 'development'];
 const cfield = (id, labelKey, input, wide = '') => `<div class="field${wide}"><label for="${id}" data-i18n="${labelKey}">${ar(labelKey)}</label>${input}</div>`;
 page('complaints.html', 'complaints', 'cmp.title', pageHead('cmp.title', 'cmp.sub') + `
 <section class="form-section"><div class="wrap narrow">
@@ -193,12 +193,34 @@ ${cfield('c-phone', 'f.phone', '<input id="c-phone" name="phone" type="tel" inpu
 ${cfield('c-dept', 'cmp.dept', `<select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">${ar('cmp.dept_ph')}</option>${DEPTS.map(d => `<option value="${d}" data-i18n="dep.${d}">${ar('dep.' + d)}</option>`).join('')}</select>`)}
 <div class="field" id="c-person-field" hidden><label for="c-person" data-i18n="cmp.person">${ar('cmp.person')}</label><select id="c-person" name="assigned_to"></select></div>
 <div class="field"><span class="label" id="l-kind" data-i18n="cmp.kind">${ar('cmp.kind')}</span><div class="choices" role="radiogroup" aria-labelledby="l-kind"><label><input type="radio" name="kind" value="complaint"> ${tx('cmp.complaint')}</label><label><input type="radio" name="kind" value="question"> ${tx('cmp.question')}</label></div></div>
+<div class="field wide urgent-field" id="c-urgent-field" hidden><label class="check urgent-check"><input type="checkbox" name="urgent" id="c-urgent"><span><b data-i18n="cmp.urgent">${ar('cmp.urgent')}</b><small id="c-urgent-hint" data-i18n="cmp.urgent_hr">${ar('cmp.urgent_hr')}</small></span></label></div>
 ${cfield('c-msg', 'cmp.msg', `<textarea id="c-msg" name="message" rows="6" maxlength="1000" data-i18n-ph="cmp.msg_ph" placeholder="${ar('cmp.msg_ph')}"></textarea><small class="counter" id="c-count" dir="ltr">0 / 1000</small>`, ' wide')}
 </div>
 <div class="hp" aria-hidden="true"><label>${tx('hp')}<input name="website" tabindex="-1" autocomplete="off"></label></div>
 <button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span>${tx('cmp.submit', 'span', 'class="label"')}</button>
 </form>
 </div></section>`, { extra: '\n<script src="js/complaints.js"></script>' });
+
+// المتجر: المنتجات من قاعدة البيانات (store_products)، والطلب يروح للمدير الأساسي في اللوحة
+const sfield = (id, labelKey, input, extra = '') => `<div class="field"><label for="${id}" data-i18n="${labelKey}">${ar(labelKey)}</label>${input}${extra}</div>`;
+page('store.html', 'store', 'store.title', pageHead('store.title', 'store.sub') + `
+<section><div class="wrap"><ul class="grid store" data-store><li class="card skeleton"></li><li class="card skeleton"></li><li class="card skeleton"></li></ul>
+${tx('store.empty', 'p', 'class="empty-jobs" id="s-empty" hidden')}</div></section>
+<dialog id="s-dlg" class="store-dlg" aria-labelledby="s-title">
+<form id="s-form" novalidate>
+<div class="s-head"><img id="s-img" alt="" hidden><div><p class="muted" data-i18n="store.order_title">${ar('store.order_title')}</p><h2 id="s-title"></h2><p class="price" id="s-price"></p></div></div>
+<div id="s-alert" class="alert" role="alert" hidden></div>
+<div id="s-done" class="success" role="status" tabindex="-1" hidden><svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg><p id="s-done-text"></p></div>
+<div class="fields" id="s-fields">
+${sfield('s-name', 'cmp.name', '<input id="s-name" name="full_name" autocomplete="name" maxlength="100">')}
+${sfield('s-wa', 'store.whatsapp', '<input id="s-wa" name="whatsapp" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr" maxlength="15">', `<small class="hint" data-i18n="store.wa_hint">${ar('store.wa_hint')}</small>`)}
+${sfield('s-qty', 'store.qty', '<div class="qty"><button type="button" class="qty-btn" data-q="-1" aria-label="-">−</button><input id="s-qty" name="quantity" inputmode="numeric" pattern="[0-9]*" value="1" maxlength="2" dir="ltr"><button type="button" class="qty-btn" data-q="1" aria-label="+">+</button></div>')}
+${sfield('s-note', 'store.note', `<textarea id="s-note" name="note" rows="2" maxlength="500" data-i18n-ph="store.note_ph" placeholder="${ar('store.note_ph')}"></textarea>`)}
+</div>
+<p class="s-total" id="s-total-row">${tx('store.total')}: <b id="s-total"></b></p>
+<div class="hp" aria-hidden="true"><label>${tx('hp')}<input name="website" tabindex="-1" autocomplete="off"></label></div>
+<div class="row center-row" id="s-actions"><button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span>${tx('store.send', 'span', 'class="label"')}</button><button class="btn ghost dark" type="button" id="s-cancel">${tx('store.cancel')}</button></div>
+</form></dialog>`, { extra: '\n<script src="js/store.js"></script>' });
 
 page('about.html', 'about', 'about.title', pageHead('about.title', 'about.sub') + `
 <section><div class="wrap narrow prose">${tx('about.p1', 'p', 'class="lead-dark"')}${tx('about.p2', 'p')}</div></section>
@@ -217,7 +239,7 @@ ${tx('priv.h5', 'h2')}<ul>${[1, 2, 3].map(i => tx('priv.l' + i, 'li')).join('')}
 page('404.html', '404', 'nf.title', pageHead('nf.title', 'nf.sub') + `<section><div class="wrap center"><a class="btn" href="index.html">${tx('reg.back')}</a></div></section>`, { abs: true });
 // رقم نسخة لكل ملف js/css (من محتواه): بعد أي تحديث يحمّل المتصفح الملف الجديد فورًا بدل النسخة المخزنة
 const ver = f => { try { return createHash('sha1').update(readFileSync(new URL(f, S))).digest('hex').slice(0, 8); } catch { return ''; } };
-const PAGES = ['index', 'jobs', 'register', 'track', 'complaints', 'about', 'contact', 'privacy', '404', 'admin'].map(n => n + '.html');
+const PAGES = ['index', 'jobs', 'register', 'track', 'complaints', 'store', 'about', 'contact', 'privacy', '404', 'admin'].map(n => n + '.html');
 for (const name of PAGES) {
   const file = new URL(name, S), html = readFileSync(file, 'utf8');
   const out = html.replace(/((?:src|href)="\/?)((?:js|css)\/[\w.-]+\.(?:js|css))(?:\?v=\w+)?"/g, (m, pre, f) => { const v = ver(f); return v ? pre + f + '?v=' + v + '"' : m; });

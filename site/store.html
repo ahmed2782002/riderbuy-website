@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; frame-src blob:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1f38">
+<title>متجر رايدر باي | رايدر باي Rider Buy</title>
+<meta name="description" content="انضم إلى فريق مناديب التوصيل، وابدأ فرصتك في العمل بمجال توصيل الطلبات">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=1d5ac1d3">
+<script src="js/i18n.js?v=ca5ce9e9"></script>
+</head>
+<body data-page="store" data-title="store.title">
+<header id="header"></header>
+<main>
+<div class="page-head"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><h1 data-i18n="store.title">متجر رايدر باي</h1><p data-i18n="store.sub">شنط التوصيل والخوذ الخاصة بالشركة. اطلب، وسنتواصل معك على واتساب لإتمام الشراء</p></div></div>
+<section><div class="wrap"><ul class="grid store" data-store><li class="card skeleton"></li><li class="card skeleton"></li><li class="card skeleton"></li></ul>
+<p data-i18n="store.empty" class="empty-jobs" id="s-empty" hidden>لا توجد منتجات متاحة الآن. تابعنا قريبًا.</p></div></section>
+<dialog id="s-dlg" class="store-dlg" aria-labelledby="s-title">
+<form id="s-form" novalidate>
+<div class="s-head"><img id="s-img" alt="" hidden><div><p class="muted" data-i18n="store.order_title">طلب شراء</p><h2 id="s-title"></h2><p class="price" id="s-price"></p></div></div>
+<div id="s-alert" class="alert" role="alert" hidden></div>
+<div id="s-done" class="success" role="status" tabindex="-1" hidden><svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg><p id="s-done-text"></p></div>
+<div class="fields" id="s-fields">
+<div class="field"><label for="s-name" data-i18n="cmp.name">الاسم</label><input id="s-name" name="full_name" autocomplete="name" maxlength="100"></div>
+<div class="field"><label for="s-wa" data-i18n="store.whatsapp">رقم الواتساب</label><input id="s-wa" name="whatsapp" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr" maxlength="15"><small class="hint" data-i18n="store.wa_hint">أرقام فقط. مثال: 05XXXXXXXX أو مع مفتاح الدولة بدون +</small></div>
+<div class="field"><label for="s-qty" data-i18n="store.qty">الكمية</label><div class="qty"><button type="button" class="qty-btn" data-q="-1" aria-label="-">−</button><input id="s-qty" name="quantity" inputmode="numeric" pattern="[0-9]*" value="1" maxlength="2" dir="ltr"><button type="button" class="qty-btn" data-q="1" aria-label="+">+</button></div></div>
+<div class="field"><label for="s-note" data-i18n="store.note">ملاحظة (اختياري)</label><textarea id="s-note" name="note" rows="2" maxlength="500" data-i18n-ph="store.note_ph" placeholder="مثال: المقاس أو اللون"></textarea></div>
+</div>
+<p class="s-total" id="s-total-row"><span data-i18n="store.total">الإجمالي</span>: <b id="s-total"></b></p>
+<div class="hp" aria-hidden="true"><label><span data-i18n="hp">اتركه فارغًا</span><input name="website" tabindex="-1" autocomplete="off"></label></div>
+<div class="row center-row" id="s-actions"><button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span><span data-i18n="store.send" class="label">إرسال الطلب</span></button><button class="btn ghost dark" type="button" id="s-cancel"><span data-i18n="store.cancel">إلغاء</span></button></div>
+</form></dialog>
+</main>
+<footer id="footer"></footer>
+<script src="js/config.js?v=e2aaf121"></script>
+<script src="js/api.js?v=ed8486b2"></script>
+<script src="js/common.js?v=a3acbc26"></script>
+<script src="js/store.js?v=4009b11b"></script>
+</body>
+</html>

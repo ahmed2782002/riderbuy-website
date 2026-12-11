@@ -35,7 +35,7 @@
 
   function logout(msg = '') {
     if (session) request('/auth/v1/logout', { method: 'POST', token: session.access_token }).catch(() => {});
-    save(null); apps = []; current = null; complaints = []; ratings = []; cur = null; clearInterval(cTimer);
+    save(null); apps = []; current = null; complaints = []; ratings = []; cur = null; orders = []; products = []; sCur = null; clearInterval(cTimer); $('urgent-banner').hidden = true; $('s-badge').hidden = true;
     $('rows').innerHTML = ''; $('detail').innerHTML = ''; $('c-rows').innerHTML = ''; $('c-detail').innerHTML = ''; $('c-badge').hidden = true; document.querySelectorAll('dialog[open]').forEach(d => d.close());
     $('app').hidden = true; $('login').hidden = false; $('login-error').textContent = msg;
   }
@@ -53,12 +53,12 @@
     access = await api('/rest/v1/rpc/my_access', { method: 'POST', body: {} });
     if (!access?.admin && !access?.departments?.length) return logout('هذا الحساب لا يملك صلاحية الدخول للوحة.');
     $('login').hidden = true; $('app').hidden = false;
-    document.querySelectorAll('[data-tab]').forEach(b => b.hidden = (!access.admin && b.dataset.tab !== 'complaints') || (b.dataset.tab === 'ratings' && !access.owner));
-    if (!access.owner && !$('tab-ratings').hidden) tab('apps');
+    document.querySelectorAll('[data-tab]').forEach(b => b.hidden = (!access.admin && b.dataset.tab !== 'complaints') || (['ratings', 'store'].includes(b.dataset.tab) && !access.owner));
+    if (!access.owner && (!$('tab-ratings').hidden || !$('tab-store').hidden)) tab('apps');
     cSetup(); cWatch();
     if (!access.admin) { tab('complaints'); return Promise.all([cLoad(), loadTexts()]); }
     if (!apps.length) $('rows').innerHTML = '<tr><td colspan="7" class="loading">جارٍ التحميل…</td></tr>';
-    await Promise.all([load(), loadSettings(), loadJobs(), cLoad(), access.owner ? rLoad() : null]);
+    await Promise.all([load(), loadSettings(), loadJobs(), cLoad(), access.owner ? rLoad() : null, access.owner ? sLoad() : null]);
   }
 
   $('login-form').addEventListener('submit', async e => {
@@ -66,7 +66,7 @@
     const f = e.target, b = f.querySelector('button');
     b.disabled = true; $('login-error').textContent = '';
     try {
-      busy(true);
+      busy(true); unlockSound();
       save(await request('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: f.email.value.trim(), password: f.password.value } }));
       f.password.value = '';
       await open();
@@ -331,6 +331,7 @@
     ['سياسة الخصوصية', /^priv\./],
     ['صفحة تابع طلبك', /^(track\.|c?st\.)/],
     ['صفحة الشكاوي', /^(cmp\.|dep\.|rate\.)/],
+    ['صفحة المتجر', /^store\./],
     ['رسائل واتساب', /^wac?\./],
     ['صفحة غير موجودة', /^nf\./]
   ];
@@ -392,7 +393,7 @@
   // المدير العام يرى كل الأقسام ويحوّل بينها. مسؤول القسم يرى قسمه فقط (الحماية الفعلية في RLS بقاعدة البيانات)
   const C_STATUS = { new: 'جديدة', in_progress: 'قيد المعالجة', resolved: 'تم الحل' };
   const C_KIND = { complaint: 'شكوى', question: 'استفسار' };
-  const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs'];
+  const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs', 'hr', 'development'];
   const deptName = d => DEF['dep.' + d]?.[0] || d;
   let complaints = [], cur = null, cTimer = null, staff = [];
   // اسم المسؤول الموجّهة له الشكوى (المدير يقرأ كل المسؤولين، والمسؤول يقرأ نفسه فقط)
@@ -418,11 +419,11 @@
     complaints = all; cRender();
   }
   function cFiltered() {
-    const q = norm($('c-q').value), d = $('c-fdept').value, k = $('c-fkind').value, st = $('c-fstatus').value;
+    const q = norm($('c-q').value), d = $('c-fdept').value, k = $('c-fkind').value, st = $('c-fstatus').value, u = $('c-furgent').value;
     let num = q.replace(/[\s\-+#]/g, '');
     num = /^\d+$/.test(num) ? num : '';
     const tail = num.replace(/^(00966|966|0)/, '');
-    return complaints.filter(c => (!d || c.department === d) && (!k || c.kind === k) && (!st || c.status === st) &&
+    return complaints.filter(c => (!d || c.department === d) && (!k || c.kind === k) && (!st || c.status === st) && (!u || c.urgent) &&
       (!q || norm(c.full_name).includes(q) || (num && (String(c.ref_no) === num || (tail.length >= 4 && c.phone.includes(tail))))));
   }
   function cRender() {
@@ -432,18 +433,19 @@
     $('c-stats').innerHTML = [['', 'كل الشكاوى', complaints.length], ['new', 'جديدة'], ['in_progress', 'قيد المعالجة'], ['resolved', 'تم الحل']]
       .map(([k, t, v]) => `<button class="stat ${k}" data-cs="${k}"><b>${v ?? n(k)}</b><span>${t}</span></button>`).join('');
     const list = cFiltered();
-    $('c-rows').innerHTML = list.map(c => `<tr>
+    $('c-rows').innerHTML = list.map(c => `<tr${c.urgent ? ' class="is-urgent"' : ''}>
       <td data-l="رقم الشكوى">${c.ref_no}</td><td data-l="الاسم">${esc(c.full_name)}</td><td data-l="الجوال"><bdi dir="ltr">${esc(local(c.phone))}</bdi></td>
-      <td data-l="القسم">${esc(deptName(c.department))}${personName(c.assigned_to) ? `<br><small>${esc(personName(c.assigned_to))}</small>` : ""}</td><td data-l="النوع"><span class="badge kind">${C_KIND[c.kind]}</span></td>
+      <td data-l="القسم">${esc(deptName(c.department))}${personName(c.assigned_to) ? `<br><small>${esc(personName(c.assigned_to))}</small>` : ""}</td><td data-l="النوع"><span class="badge kind">${C_KIND[c.kind]}</span>${c.urgent ? ' <span class="badge urgent">عاجلة</span>' : ''}</td>
       <td data-l="التاريخ">${date(c.created_at)}</td><td data-l="الحالة"><span class="badge ${c.status}">${C_STATUS[c.status]}</span></td>
       <td><button class="btn small" data-cid="${c.id}">التفاصيل</button></td></tr>`).join('');
     $('c-empty').hidden = !!list.length;
+    checkUrgent();
   }
-  ['c-q', 'c-fdept', 'c-fkind', 'c-fstatus'].forEach(i => $(i).addEventListener('input', cRender));
+  ['c-q', 'c-fdept', 'c-fkind', 'c-furgent', 'c-fstatus'].forEach(i => $(i).addEventListener('input', cRender));
   $('c-stats').onclick = e => { const b = e.target.closest('[data-cs]'); if (b) { $('c-fstatus').value = b.dataset.cs; cRender(); } };
   $('c-refresh').onclick = guard(async () => { await cLoad(); toast('تم التحديث'); });
 
-  const cFields = c => [['رقم الشكوى', c.ref_no], ['التاريخ', date(c.created_at)], ['القسم', deptName(c.department)], ['النوع', C_KIND[c.kind]],
+  const cFields = c => [['رقم الشكوى', c.ref_no], ['التاريخ', date(c.created_at)], ['القسم', deptName(c.department)], ['النوع', C_KIND[c.kind] + (c.urgent ? ' — عاجلة' : '')],
     ['الحالة', C_STATUS[c.status]], ['المسؤول', personName(c.assigned_to) || '—'], ['تم الحل بواسطة', resolverName(c)], ['الاسم', c.full_name], ['الجوال', local(c.phone)], ['كود المتابعة', c.track_code]];
   function cWa() {
     const a = $('c-wa'); if (!a || !cur) return;
@@ -456,7 +458,7 @@
   function cDetail() {
     const c = cur;
     $('c-detail').innerHTML = `
-      <h2>${esc(c.full_name)} <span class="badge kind">${C_KIND[c.kind]}</span></h2>
+      <h2>${esc(c.full_name)} <span class="badge kind">${C_KIND[c.kind]}</span>${c.urgent ? ' <span class="badge urgent">رسالة عاجلة</span>' : ''}</h2>
       <dl>${cFields(c).map(([k, v]) => `<div><dt>${k}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('')}</dl>
       <h3>الرسالة</h3><p class="msg-box">${esc(c.message)}</p>${ratingOf(c)}
       <p class="row"><a class="btn small ok" id="c-wa" target="_blank" rel="noopener"></a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(c.phone.slice(1))}">محادثة فارغة</a></p>
@@ -490,12 +492,13 @@
     Object.assign(cur, r[0]); cDetail(); await cNotes(); cRender(); toast(msg);
     const wa = $('c-wa'); wa.classList.remove('pulse'); void wa.offsetWidth; wa.classList.add('pulse');
   }
-  $('c-rows').onclick = guard(async e => {
-    const b = e.target.closest('[data-cid]'); if (!b) return;
-    cur = complaints.find(c => c.id === b.dataset.cid);
+  async function cOpen(id) {
+    cur = complaints.find(c => c.id === id); if (!cur) return;
+    if (cur.urgent) { seenUrgent.add(cur.id); saveSeen(); checkUrgent(); }
     cDetail(); $('c-dlg').showModal(); $('c-dlg').scrollTop = 0;
     await cNotes();
-  });
+  }
+  $('c-rows').onclick = guard(async e => { const b = e.target.closest('[data-cid]'); if (b) await cOpen(b.dataset.cid); });
   $('c-detail').addEventListener('click', guard(async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.cset) await cUpdate({ status: t.dataset.cset }, 'تم تحديث الحالة: ' + C_STATUS[t.dataset.cset] + ' — اضغط الزر الأخضر لإبلاغه عبر واتساب');
@@ -527,10 +530,15 @@
       ...list.map(c => [...cFields(c).map(f => f[1]), c.message, notesAll.filter(n => n.complaint_id === c.id).map(n => n.body).join(' | ')])];
     download(makeXlsx(rows), `riderbuy-complaints-${new Date().toLocaleDateString('en-CA')}.xlsx`);
   });
-  // الشكاوى الجديدة تظهر وحدها كل دقيقة بدون تحديث الصفحة
+  // الشكاوى الجديدة تظهر وحدها كل 20 ثانية بدون تحديث الصفحة
   function cWatch() {
     clearInterval(cTimer);
-    cTimer = setInterval(() => { if (session && !document.hidden && !$('c-dlg').open) { cLoad().catch(() => {}); if (access.owner) rLoad().catch(() => {}); } }, 60000);
+    let tick = 0;
+    cTimer = setInterval(() => {
+      if (!session) return;
+      if (!$('c-dlg').open) cLoad().catch(() => {});
+      if (access.owner && ++tick % 3 === 0 && !document.hidden) { rLoad().catch(() => {}); if (!$('s-dlg').open && !$('prod-dlg').open) sLoad().catch(() => {}); }
+    }, 20000);
   }
 
   // ===== تقييمات الشكاوى والنقاط: للمدير الأساسي فقط (الحماية في complaint_ratings_report بقاعدة البيانات) =====
@@ -571,6 +579,267 @@
     if (!rows.length) return toast('لا توجد بيانات للتصدير', true);
     download(makeXlsx([['رقم الشكوى', 'القسم', 'حلها', 'البريد', 'النجوم', 'النقاط من 10', 'الوصف', 'التاريخ'],
       ...rows.map(r => [r.ref, deptName(r.department), whoName(r), r.email || '', r.stars, r.points, r.comment || '', date(r.created_at)])]), `riderbuy-ratings-${new Date().toLocaleDateString('en-CA')}.xlsx`);
+  });
+
+  // ===== الرسائل العاجلة: تنبيه بصوت + إشعار للمسؤول =====
+  // العاجلة الجديدة اللي لسه ما اتفتحتش: يظهر شريط أحمر ويرن الصوت مع كل تحديث (كل 20 ثانية) لحد ما المسؤول يفتحها
+  let actx = null;
+  const seenUrgent = new Set((() => { try { return JSON.parse(localStorage.getItem('rb_urgent_seen')) || []; } catch { return []; } })());
+  const notified = new Set();
+  const saveSeen = () => { try { localStorage.setItem('rb_urgent_seen', JSON.stringify([...seenUrgent].slice(-300))); } catch {} };
+  // المتصفح ما يسمحش بالصوت إلا بعد ضغطة من المستخدم
+  function unlockSound() {
+    try { actx ||= new (window.AudioContext || window.webkitAudioContext)(); if (actx.state !== 'running') actx.resume().catch(() => {}); } catch {}
+  }
+  document.addEventListener('pointerdown', () => { unlockSound(); setTimeout(checkUrgent, 300); });
+  function ding() {
+    unlockSound(); if (!actx || actx.state !== 'running') return false;
+    const now = actx.currentTime;
+    [[988, 0], [1319, .16], [988, .42], [1319, .58], [988, .84], [1319, 1]].forEach(([f, t]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(.0001, now + t); g.gain.exponentialRampToValueAtTime(.45, now + t + .02); g.gain.exponentialRampToValueAtTime(.0001, now + t + .15);
+      o.connect(g).connect(actx.destination); o.start(now + t); o.stop(now + t + .17);
+    });
+    return true;
+  }
+  let lastDing = 0;
+  function checkUrgent() {
+    if (!session) return;
+    const list = complaints.filter(c => c.urgent && c.status === 'new' && !seenUrgent.has(c.id));
+    $('urgent-banner').hidden = !list.length;
+    if (!list.length) return;
+    const c = list[0];
+    $('urgent-text').textContent = `🚨 رسالة عاجلة من ${c.full_name} — ${deptName(c.department)}${list.length > 1 ? ` (و${list.length - 1} غيرها)` : ''}`;
+    $('urgent-open').dataset.id = c.id;
+    if (Date.now() - lastDing > 15000) { lastDing = Date.now(); if (!ding()) lastDing = 0; }
+    $('sound-on').hidden = !!actx && actx.state === 'running' && (!('Notification' in window) || Notification.permission !== 'default');
+    for (const x of list) {
+      if (notified.has(x.id)) continue;
+      notified.add(x.id);
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const n = new Notification('رسالة عاجلة — Rider Buy', { body: `${deptName(x.department)}: ${x.full_name}\n${x.message.slice(0, 120)}`, icon: 'assets/icon.png', tag: 'rb-' + x.id, requireInteraction: true });
+          n.onclick = () => { window.focus(); tab('complaints'); cOpen(x.id); n.close(); };
+        }
+      } catch {}
+    }
+  }
+  $('urgent-open').onclick = guard(async () => { tab('complaints'); await cOpen($('urgent-open').dataset.id); });
+  $('sound-on').onclick = () => {
+    unlockSound(); lastDing = 0;
+    try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().then(checkUrgent); } catch {}
+    setTimeout(() => { ding(); checkUrgent(); }, 150);
+  };
+
+  // ===== المتجر: المنتجات وطلبات الشراء (للمدير الأساسي فقط، والحماية في RLS) =====
+  const S_STATUS = { new: 'جديد', sold: 'تم البيع', cancelled: 'ملغي' };
+  const PAY = { cash: 'كاش في الإيد', transfer: 'تحويل بنكي' };
+  const SB = (window.RB_CONFIG?.SUPABASE_URL || '').replace(/\/$/, '');
+  const pImg = path => SB + '/storage/v1/object/public/store/' + path;
+  const money = n => (+n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ريال';
+  const toNum = v => +String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/[^\d.]/g, '');
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9-]/g, '');
+  let orders = [], products = [], sCur = null, pEditing = null;
+
+  async function sLoad() {
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const part = await api(`/rest/v1/store_orders?select=*&order=ref_no.desc&limit=1000&offset=${from}`);
+      all.push(...part); if (part.length < 1000) break;
+    }
+    products = await api('/rest/v1/store_products?select=*&order=sort.asc,id.asc');
+    orders = all; sRender(); pRender();
+  }
+  function sFiltered() {
+    const q = norm($('s-q').value), st = $('s-fstatus').value, num = q.replace(/[\s\-+#]/g, '');
+    return orders.filter(o => (!st || o.status === st) &&
+      (!q || norm(o.full_name).includes(q) || norm(o.product_name).includes(q) || (/^\d+$/.test(num) && (String(o.ref_no) === num || (num.length >= 4 && o.whatsapp.includes(num.replace(/^0/, '')))))));
+  }
+  function sRender() {
+    const fresh = orders.filter(o => o.status === 'new').length;
+    $('s-badge').hidden = !fresh; $('s-badge').textContent = fresh;
+    // عدد كل منتج اتباع واسمه، وإجمالي الفلوس
+    const sold = orders.filter(o => o.status === 'sold'), by = {};
+    for (const o of sold) { const p = by[o.product_name] ||= { name: o.product_name, units: 0, money: 0, n: 0 }; p.units += o.quantity; p.money += +o.paid_amount || 0; p.n++; }
+    const total = sold.reduce((a, o) => a + (+o.paid_amount || 0), 0);
+    $('s-sales').innerHTML = `<div class="score"><h3>إجمالي المبيعات</h3><span class="big">${esc(money(total))}</span><small>${sold.reduce((a, o) => a + o.quantity, 0)} قطعة في ${sold.length} طلب — ${fresh} طلب جديد مستني</small></div>` +
+      Object.values(by).sort((a, b) => b.units - a.units).map(p => `<div class="score"><h3>${esc(p.name)}</h3><span class="big">${p.units} <small style="display:inline">قطعة اتباعت</small></span><small>الإجمالي: <b>${esc(money(p.money))}</b> — ${p.n} طلب</small></div>`).join('');
+    const list = sFiltered();
+    $('s-rows').innerHTML = list.map(o => `<tr><td data-l="رقم الطلب">${o.ref_no}</td><td data-l="المنتج">${esc(o.product_name)}</td><td data-l="الكمية">${o.quantity}</td>
+      <td data-l="الاسم">${esc(o.full_name)}</td><td data-l="الواتساب"><bdi dir="ltr">${esc(o.whatsapp)}</bdi></td><td data-l="التاريخ">${date(o.created_at)}</td>
+      <td data-l="الحالة"><span class="badge ${o.status}">${S_STATUS[o.status]}</span></td><td><button class="btn small" data-oid="${o.id}">التفاصيل</button></td></tr>`).join('');
+    $('s-empty').hidden = !!list.length;
+  }
+  ['s-q', 's-fstatus'].forEach(i => $(i).addEventListener('input', sRender));
+  $('s-refresh').onclick = guard(async () => { await sLoad(); toast('تم التحديث'); });
+
+  const sTotal = o => (+o.unit_price || 0) * o.quantity;
+  const sFields = o => [['رقم الطلب', o.ref_no], ['التاريخ', date(o.created_at)], ['المنتج', o.product_name], ['سعر القطعة', money(o.unit_price)], ['الكمية', o.quantity],
+    ['الإجمالي', money(sTotal(o))], ['الاسم', o.full_name], ['الواتساب', o.whatsapp], ['ملاحظة', o.note || '—'], ['الحالة', S_STATUS[o.status]],
+    ['المبلغ المدفوع', o.paid_amount != null ? money(o.paid_amount) : '—'], ['طريقة الدفع', PAY[o.payment_method] || '—'], ['تاريخ القفل', o.closed_at ? date(o.closed_at) : '—']];
+  function sWaLink(o) {
+    const tpl = texts['wa.store']?.ar || DEF['wa.store'][0];
+    const msg = tpl.replace(/\{name\}/g, o.full_name.split(' ')[0]).replace(/\{ref\}/g, o.ref_no).replace(/\{product\}/g, o.product_name)
+      .replace(/\{qty\}/g, o.quantity).replace(/\{total\}/g, sTotal(o).toLocaleString('en-US', { maximumFractionDigits: 2 }));
+    return 'https://wa.me/' + o.whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(msg);
+  }
+  function sDetail() {
+    const o = sCur;
+    $('s-detail').innerHTML = `
+      <h2>طلب شراء #${o.ref_no} <span class="badge ${o.status}">${S_STATUS[o.status]}</span></h2>
+      <dl>${sFields(o).map(([k, v]) => `<div><dt>${k}</dt><dd><bdi>${esc(v)}</bdi></dd></div>`).join('')}</dl>
+      <p class="row"><a class="btn small ok" target="_blank" rel="noopener" href="${esc(sWaLink(o))}">كلّمه على واتساب برسالة رايدر باي الجاهزة</a><a class="btn small ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(o.whatsapp)}">محادثة فارغة</a></p>
+      ${o.proof_path ? '<h3>صورة التحويل</h3><p><button class="btn small ghost" data-proof="1">عرض صورة التحويل</button></p><div id="s-proof"></div>' : ''}
+      ${o.status === 'new' ? `<h3>قفل الطلب</h3>
+      <form id="s-close-form" class="close-box" novalidate>
+        <div class="choices" role="radiogroup" aria-label="نتيجة الطلب"><label><input type="radio" name="result" value="sold" checked> تم البيع</label><label><input type="radio" name="result" value="cancelled"> لم يتم البيع (إلغاء)</label></div>
+        <div id="s-sold-box" class="close-box" style="background:#fff">
+          <label>المبلغ اللي اتدفع (ريال)<input name="amount" inputmode="decimal" dir="ltr" value="${sTotal(o)}"></label>
+          <div class="choices" role="radiogroup" aria-label="طريقة الدفع"><label><input type="radio" name="method" value="cash"> ${PAY.cash}</label><label><input type="radio" name="method" value="transfer"> ${PAY.transfer}</label></div>
+          <label id="s-proof-field" hidden>صورة التحويل (سكرين) *<input name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
+        </div>
+        <button class="btn small" type="submit">قفل الطلب</button>
+      </form>` : '<p class="row"><button class="btn small ghost dark" data-reopen="1">إعادة فتح الطلب</button></p>'}
+      <p class="danger"><button class="link" id="s-del">حذف الطلب نهائيًا</button></p>`;
+    const f = $('s-close-form'); if (!f) return;
+    const sync = () => { const sold = f.elements.result.value === 'sold'; $('s-sold-box').hidden = !sold; $('s-proof-field').hidden = !sold || f.elements.method.value !== 'transfer'; };
+    f.addEventListener('change', sync); sync();
+    f.onsubmit = guard(async ev => {
+      ev.preventDefault();
+      const el = f.elements, btn = f.querySelector('[type=submit]');
+      if (btn.disabled) return;
+      if (el.result.value === 'cancelled') {
+        if (!confirm('إلغاء الطلب؟ (لم يتم البيع)')) return;
+        btn.disabled = true;
+        try { await sUpdate({ status: 'cancelled' }); } finally { btn.disabled = false; }
+        return toast('تم قفل الطلب: ملغي');
+      }
+      const amount = toNum(el.amount.value);
+      if (!(amount >= 0) || el.amount.value.trim() === '' || amount > 100000) return toast('اكتب المبلغ اللي اتدفع', true);
+      if (!el.method.value) return toast('اختر طريقة الدفع: كاش ولا تحويل', true);
+      const file = el.proof.files[0];
+      if (el.method.value === 'transfer' && !file) return toast('ارفع صورة التحويل', true);
+      if (file && file.size > 5 * 1024 * 1024 && file.type === 'application/pdf') return toast('الملف أكبر من 5 ميجا', true);
+      btn.disabled = true;
+      let path = null;
+      try {
+        if (el.method.value === 'transfer') {
+          const pdf = file.type === 'application/pdf', blob = pdf ? file : await shrink(file, 1600);
+          path = `proofs/${o.ref_no}-${uid()}.${pdf ? 'pdf' : 'jpg'}`;
+          await api('/storage/v1/object/store-proofs/' + path, { method: 'POST', body: blob, headers: { 'Content-Type': pdf ? 'application/pdf' : 'image/jpeg' } });
+        }
+        try { await sUpdate({ status: 'sold', paid_amount: amount, payment_method: el.method.value, proof_path: path }); }
+        catch (e) { if (path) api('/storage/v1/object/store-proofs/' + path, { method: 'DELETE' }).catch(() => {}); throw e; }
+        toast('تم البيع وقفل الطلب');
+      } finally { btn.disabled = false; }
+    });
+  }
+  async function sUpdate(body) {
+    const r = await api(`/rest/v1/store_orders?id=eq.${sCur.id}`, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } });
+    if (!r?.length) throw new Error('NOT_UPDATED');
+    Object.assign(sCur, r[0]); sDetail(); sRender();
+  }
+  $('s-rows').onclick = e => {
+    const b = e.target.closest('[data-oid]'); if (!b) return;
+    sCur = orders.find(o => o.id === b.dataset.oid); sDetail(); $('s-dlg').showModal(); $('s-dlg').scrollTop = 0;
+  };
+  $('s-detail').addEventListener('click', guard(async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.proof) {
+      const blob = await api('/storage/v1/object/authenticated/store-proofs/' + sCur.proof_path, { raw: true });
+      const pdf = sCur.proof_path.endsWith('.pdf'), url = URL.createObjectURL(new Blob([blob], { type: pdf ? 'application/pdf' : 'image/jpeg' }));
+      $('s-proof').innerHTML = pdf ? `<iframe src="${url}" title="صورة التحويل"></iframe>` : `<img class="proof-img" src="${url}" alt="صورة التحويل">`;
+    }
+    if (t.dataset.reopen && confirm('إعادة فتح الطلب؟ بيانات الدفع وصورة التحويل هتتمسح.')) {
+      const old = sCur.proof_path;
+      await sUpdate({ status: 'new' });
+      if (old) api('/storage/v1/object/store-proofs/' + old, { method: 'DELETE' }).catch(() => {});
+      toast('تم إعادة فتح الطلب');
+    }
+    if (t.id === 's-del' && confirm('سيتم حذف الطلب نهائيًا. هل أنت متأكد؟')) {
+      if (sCur.proof_path) await api('/storage/v1/object/store-proofs/' + sCur.proof_path, { method: 'DELETE' }).catch(() => {});
+      await api(`/rest/v1/store_orders?id=eq.${sCur.id}`, { method: 'DELETE' });
+      $('s-dlg').close(); await sLoad(); toast('تم الحذف');
+    }
+  }));
+  $('s-close').onclick = () => $('s-dlg').close();
+  $('s-export').onclick = guard(async () => {
+    const list = sFiltered();
+    if (!list.length) return toast('لا توجد بيانات للتصدير', true);
+    download(makeXlsx([sFields(list[0]).map(f => f[0]), ...list.map(o => sFields(o).map(f => f[1]))]), `riderbuy-store-${new Date().toLocaleDateString('en-CA')}.xlsx`);
+  });
+
+  // تصغير الصورة قبل الرفع (JPEG)
+  async function shrink(file, max) {
+    let img;
+    try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch { img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(file); }); }
+    const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); img.close?.();
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+    if (!blob) throw new Error('IMAGE');
+    return blob;
+  }
+
+  // المنتجات: إضافة وتعديل (الصورة والاسم والوصف والسعر) وإخفاء وحذف
+  function pRender() {
+    $('prods-list').innerHTML = products.length ? products.map(p => `<div class="job-row prod-row${p.active ? '' : ' off'}">
+      <div class="job-info">${p.image ? `<img src="${esc(pImg(p.image))}" alt="">` : ''}<b>${esc(p.name)}</b><small>${esc(money(p.price))}${p.description ? ' — ' + esc(p.description.slice(0, 90)) : ''}</small></div>
+      <span class="badge ${p.active ? 'approved' : 'rejected'}">${p.active ? 'ظاهر في المتجر' : 'مخفي'}</span>
+      <div class="job-actions"><button class="btn small ghost dark" data-ptoggle="${p.id}">${p.active ? 'إخفاء' : 'إظهار'}</button><button class="btn small" data-pedit="${p.id}">تعديل</button></div></div>`).join('')
+      : '<p class="empty-jobs">لا توجد منتجات بعد. اضغط "إضافة منتج".</p>';
+  }
+  function pEdit(p) {
+    pEditing = p || null; const f = $('prod-form'); f.reset();
+    $('prod-title').textContent = p ? 'تعديل منتج' : 'إضافة منتج';
+    $('prod-del').hidden = !p;
+    $('prod-preview').hidden = !p?.image; if (p?.image) $('prod-preview').src = pImg(p.image);
+    if (p) { f.elements.name.value = p.name; f.elements.description.value = p.description || ''; f.elements.price.value = +p.price; f.elements.active.checked = p.active; f.elements.sort.value = p.sort; }
+    else f.elements.sort.value = products.length ? Math.max(...products.map(x => x.sort)) + 1 : 1;
+    $('prod-dlg').showModal();
+  }
+  $('prod-new').onclick = () => pEdit();
+  $('prod-cancel').onclick = () => $('prod-dlg').close();
+  $('prod-form').elements.image.addEventListener('change', e => {
+    const f = e.target.files[0]; $('prod-preview').hidden = !f; if (f) $('prod-preview').src = URL.createObjectURL(f);
+  });
+  $('prods-list').onclick = guard(async e => {
+    const ed = e.target.closest('[data-pedit]'), tg = e.target.closest('[data-ptoggle]');
+    if (ed) pEdit(products.find(p => p.id == ed.dataset.pedit));
+    if (tg) {
+      const p = products.find(x => x.id == tg.dataset.ptoggle); tg.disabled = true;
+      await api('/rest/v1/store_products?id=eq.' + p.id, { method: 'PATCH', body: { active: !p.active } });
+      await sLoad(); toast(p.active ? 'تم الإخفاء من المتجر' : 'أصبح ظاهرًا في المتجر');
+    }
+  });
+  $('prod-form').onsubmit = guard(async e => {
+    e.preventDefault();
+    const f = e.target, el = f.elements, btn = f.querySelector('[type=submit]');
+    const name = el.name.value.trim(), description = el.description.value.trim(), price = toNum(el.price.value);
+    if (name.length < 2) return toast('اكتب اسم المنتج', true);
+    if (el.price.value.trim() === '' || !(price >= 0) || price > 100000) return toast('اكتب سعرًا صحيحًا', true);
+    const body = { name, description: description || null, price, active: el.active.checked, sort: +el.sort.value || 0 };
+    const file = el.image.files[0], old = pEditing?.image;
+    btn.disabled = true;
+    try {
+      if (file) {
+        body.image = `products/${uid()}.jpg`;
+        await api('/storage/v1/object/store/' + body.image, { method: 'POST', body: await shrink(file, 1200), headers: { 'Content-Type': 'image/jpeg' } });
+      }
+      const r = await api(pEditing ? '/rest/v1/store_products?id=eq.' + pEditing.id : '/rest/v1/store_products',
+        { method: pEditing ? 'PATCH' : 'POST', body, headers: { Prefer: 'return=representation' } });
+      if (!r?.length) throw new Error('NOT_SAVED');
+      if (file && old) api('/storage/v1/object/store/' + old, { method: 'DELETE' }).catch(() => {});
+    } finally { btn.disabled = false; }
+    $('prod-dlg').close(); await sLoad(); toast(pEditing ? 'تم حفظ التعديلات' : 'تمت إضافة المنتج');
+  });
+  $('prod-del').onclick = guard(async () => {
+    if (!pEditing || !confirm('سيتم حذف المنتج من المتجر نهائيًا (الطلبات القديمة تفضل محفوظة). متابعة؟')) return;
+    await api('/rest/v1/store_products?id=eq.' + pEditing.id, { method: 'DELETE' });
+    if (pEditing.image) api('/storage/v1/object/store/' + pEditing.image, { method: 'DELETE' }).catch(() => {});
+    $('prod-dlg').close(); await sLoad(); toast('تم الحذف');
   });
 
   if (session) open().catch(e => { if (e.message !== 'AUTH') logout('تعذر تحميل البيانات. سجّل الدخول من جديد.'); });
