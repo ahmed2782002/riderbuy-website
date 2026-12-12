@@ -33,6 +33,43 @@
   }
   const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { if (e.message !== 'AUTH') toast('تعذر تنفيذ العملية. حاول مرة أخرى.', true); console.warn(e.message); } };
 
+  // شاشة تقدّم متحركة بعداد نسبة مئوية لحد ما العملية تخلص (حفظ، رفع صورة، إرسال...)
+  // تظهر بس لو العملية أخدت أكتر من 150ms، وفوق أي نافذة مفتوحة (dialog)
+  const prog = (() => {
+    const d = document.createElement('dialog');
+    d.id = 'prog'; d.className = 'prog';
+    d.innerHTML = '<div class="prog-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg"/></svg><b>0%</b></div><p class="prog-text"></p><div class="prog-bar"><span></span></div>';
+    document.body.append(d);
+    d.addEventListener('cancel', e => e.preventDefault()); // Esc ما يقفلهاش
+    const fg = d.querySelector('.fg'), num = d.querySelector('b'), txt = d.querySelector('p'), bar = d.querySelector('.prog-bar span');
+    let pct = 0, cap = 0, raf = 0, showT = 0, shown = false, depth = 0;
+    const draw = () => { fg.style.strokeDashoffset = 327 * (1 - pct / 100); num.textContent = Math.round(pct) + '%'; bar.style.width = pct + '%'; };
+    // العداد يقرب من الحد الحالي بنعومة، ويزحف ببطء عشان ما يبانش واقف
+    const tick = () => { cap = Math.min(cap + .04, 96); pct += Math.max(.12, (cap - pct) * .07); if (pct > cap) pct = cap; draw(); raf = requestAnimationFrame(tick); };
+    return {
+      start(label) {
+        if (depth++) return this.step(label);
+        pct = 0; cap = 12; txt.textContent = label || 'جارٍ الحفظ…'; draw();
+        clearTimeout(showT);
+        showT = setTimeout(() => { shown = true; try { d.showModal(); } catch { d.setAttribute('open', ''); } cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }, 150);
+      },
+      step(label, to) { if (label) txt.textContent = label; if (to) cap = Math.max(cap, to); },
+      async finish(ok = true) {
+        if (--depth > 0) return;
+        depth = 0; clearTimeout(showT);
+        if (!shown) return;
+        cancelAnimationFrame(raf);
+        if (ok) { txt.textContent = 'تم ✓'; const from = pct, t0 = performance.now(); await new Promise(r => { const f = n => { const k = Math.min(1, (n - t0) / 250); pct = from + (100 - from) * k; draw(); k < 1 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }); await new Promise(r => setTimeout(r, 220)); }
+        d.close(); shown = false;
+      }
+    };
+  })();
+  // زي guard، ومعاه شاشة التقدّم
+  const busyGuard = (label, fn) => guard(async (...a) => {
+    prog.start(label); let ok = false;
+    try { await fn(...a); ok = true; } finally { await prog.finish(ok); }
+  });
+
   function logout(msg = '') {
     if (session) request('/auth/v1/logout', { method: 'POST', token: session.access_token }).catch(() => {});
     save(null); apps = []; current = null; complaints = []; ratings = []; cur = null; orders = []; products = []; sCur = null; clearInterval(cTimer); $('urgent-banner').hidden = true; $('s-badge').hidden = true;
@@ -162,7 +199,7 @@
       <form id="note-form"><textarea required maxlength="2000" rows="3" aria-label="ملاحظة جديدة" placeholder="أضف ملاحظة…"></textarea><button class="btn small">إضافة الملاحظة</button></form>
       <p class="danger"><button class="link" id="del">حذف الطلب ومستنداته نهائيًا</button></p>`;
     waNotify(); $('dlg').showModal(); $('dlg').scrollTop = 0;
-    $('note-form').onsubmit = guard(async ev => {
+    $('note-form').onsubmit = busyGuard('جارٍ إضافة الملاحظة…', async ev => {
       ev.preventDefault();
       const t = ev.target.querySelector('textarea'), btn = ev.target.querySelector('button'), body = t.value.trim();
       if (!body || btn.disabled) return;
@@ -191,7 +228,7 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }
-  $('detail').addEventListener('click', guard(async e => {
+  $('detail').addEventListener('click', busyGuard('جارٍ التنفيذ…', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.set) await setStatus(t.dataset.set);
     const k = t.dataset.view || t.dataset.dl;
@@ -208,7 +245,7 @@
       $('dlg').close(); await load(); toast('تم الحذف');
     }
   }));
-  $('detail').addEventListener('change', guard(async e => { if (e.target.id === 'd-status') await setStatus(e.target.value); }));
+  $('detail').addEventListener('change', busyGuard('جارٍ تحديث الحالة…', async e => { if (e.target.id === 'd-status') await setStatus(e.target.value); }));
   $('close').onclick = () => $('dlg').close();
 
   $('export').onclick = guard(async () => {
@@ -231,7 +268,7 @@
     f.elements.cities.value = settings.cities.join('\n');
     $('social-fields').innerHTML = Object.entries(PLATFORMS).map(([k, n]) => `<div class="social-row"><label>${n}<input type="url" dir="ltr" name="url_${k}" placeholder="https://" value="${esc(settings.social[k]?.url)}"></label><label class="check"><input type="checkbox" name="vis_${k}"${settings.social[k]?.visible ? ' checked' : ''}> إظهار</label></div>`).join('');
   }
-  $('settings').onsubmit = guard(async e => {
+  $('settings').onsubmit = busyGuard('جارٍ حفظ الإعدادات…', async e => {
     e.preventDefault();
     const el = e.target.elements, social = {};
     for (const k of Object.keys(PLATFORMS)) {
@@ -293,7 +330,7 @@
         await load(); toast(j.active ? 'تم الإخفاء من الموقع' : 'أصبح ظاهرًا في الموقع');
       }
     });
-    form.onsubmit = guard(async e => {
+    form.onsubmit = busyGuard('جارٍ الحفظ…', async e => {
       e.preventDefault();
       const el = form.elements, btn = form.querySelector('[type=submit]');
       const body = { active: el.active.checked, sort: +el.sort.value || 0 };
@@ -369,7 +406,7 @@
     $('text-dlg').showModal();
   };
   $('text-cancel').onclick = () => $('text-dlg').close();
-  $('text-form').onsubmit = guard(async e => {
+  $('text-form').onsubmit = busyGuard('جارٍ حفظ النص…', async e => {
     e.preventDefault();
     const el = e.target.elements, value = {};
     LANGS.forEach((l, i) => { const v = el[l].value.trim(); if (v && v !== DEF[textKey][i]) value[l] = v; });
@@ -472,7 +509,7 @@
       <form id="c-note-form"><textarea required maxlength="2000" rows="3" aria-label="ملاحظة جديدة" placeholder="أضف ملاحظة…"></textarea><button class="btn small">إضافة الملاحظة</button></form>
       ${access.admin ? '<p class="danger"><button class="link" id="c-del">حذف الشكوى نهائيًا</button></p>' : ''}`;
     cWa();
-    $('c-note-form').onsubmit = guard(async ev => {
+    $('c-note-form').onsubmit = busyGuard('جارٍ إضافة الملاحظة…', async ev => {
       ev.preventDefault();
       const t = ev.target.querySelector('textarea'), btn = ev.target.querySelector('button'), body = t.value.trim();
       if (!body || btn.disabled) return;
@@ -499,7 +536,7 @@
     await cNotes();
   }
   $('c-rows').onclick = guard(async e => { const b = e.target.closest('[data-cid]'); if (b) await cOpen(b.dataset.cid); });
-  $('c-detail').addEventListener('click', guard(async e => {
+  $('c-detail').addEventListener('click', busyGuard('جارٍ التنفيذ…', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.cset) await cUpdate({ status: t.dataset.cset }, 'تم تحديث الحالة: ' + C_STATUS[t.dataset.cset] + ' — اضغط الزر الأخضر لإبلاغه عبر واتساب');
     if (t.id === 'c-del' && confirm('سيتم حذف الشكوى نهائيًا. هل أنت متأكد؟')) {
@@ -507,7 +544,7 @@
       $('c-dlg').close(); await cLoad(); toast('تم الحذف');
     }
   }));
-  $('c-detail').addEventListener('change', guard(async e => {
+  $('c-detail').addEventListener('change', busyGuard('جارٍ التحديث…', async e => {
     if (e.target.id === 'c-status') await cUpdate({ status: e.target.value }, 'تم تحديث الحالة: ' + C_STATUS[e.target.value]);
     if (e.target.id === 'c-move' && e.target.value !== cur.department) {
       if (!confirm('تحويل الشكوى إلى قسم ' + deptName(e.target.value) + '؟')) { e.target.value = cur.department; return; }
@@ -643,13 +680,16 @@
   let orders = [], products = [], sCur = null, pEditing = null;
 
   async function sLoad() {
-    const all = [];
-    for (let from = 0; ; from += 1000) {
-      const part = await api(`/rest/v1/store_orders?select=*&order=ref_no.desc&limit=1000&offset=${from}`);
-      all.push(...part); if (part.length < 1000) break;
-    }
-    products = await api('/rest/v1/store_products?select=*&order=sort.asc,id.asc');
-    orders = all; sRender(); pRender();
+    const ordersP = (async () => {
+      const all = [];
+      for (let from = 0; ; from += 1000) {
+        const part = await api(`/rest/v1/store_orders?select=*&order=ref_no.desc&limit=1000&offset=${from}`);
+        all.push(...part); if (part.length < 1000) break;
+      }
+      return all;
+    })();
+    [orders, products] = await Promise.all([ordersP, api('/rest/v1/store_products?select=*&order=sort.asc,id.asc')]);
+    sRender(); pRender();
   }
   function sFiltered() {
     const q = norm($('s-q').value), st = $('s-fstatus').value, num = q.replace(/[\s\-+#]/g, '');
@@ -705,7 +745,10 @@
     const f = $('s-close-form'); if (!f) return;
     const sync = () => { const sold = f.elements.result.value === 'sold'; $('s-sold-box').hidden = !sold; $('s-proof-field').hidden = !sold || f.elements.method.value !== 'transfer'; };
     f.addEventListener('change', sync); sync();
-    f.onsubmit = guard(async ev => {
+    // تصغير صورة التحويل أول ما تتختار، فالإرسال يبقى أسرع
+    let proofReady = null;
+    f.elements.proof.addEventListener('change', e => { const x = e.target.files[0]; proofReady = x && x.type !== 'application/pdf' ? shrink(x, 1400) : null; proofReady?.catch(() => {}); });
+    f.onsubmit = busyGuard('جارٍ قفل الطلب…', async ev => {
       ev.preventDefault();
       const el = f.elements, btn = f.querySelector('[type=submit]');
       if (btn.disabled) return;
@@ -725,10 +768,13 @@
       let path = null;
       try {
         if (el.method.value === 'transfer') {
-          const pdf = file.type === 'application/pdf', blob = pdf ? file : await shrink(file, 1600);
+          prog.step('جارٍ تجهيز صورة التحويل…', 35);
+          const pdf = file.type === 'application/pdf', blob = pdf ? file : await (proofReady || shrink(file, 1400));
           path = `proofs/${o.ref_no}-${uid()}.${pdf ? 'pdf' : 'jpg'}`;
+          prog.step('جارٍ رفع صورة التحويل…', 80);
           await api('/storage/v1/object/store-proofs/' + path, { method: 'POST', body: blob, headers: { 'Content-Type': pdf ? 'application/pdf' : 'image/jpeg' } });
         }
+        prog.step('جارٍ قفل الطلب…', 94);
         try { await sUpdate({ status: 'sold', paid_amount: amount, payment_method: el.method.value, proof_path: path }); }
         catch (e) { if (path) api('/storage/v1/object/store-proofs/' + path, { method: 'DELETE' }).catch(() => {}); throw e; }
         toast('تم البيع وقفل الطلب');
@@ -744,7 +790,7 @@
     const b = e.target.closest('[data-oid]'); if (!b) return;
     sCur = orders.find(o => o.id === b.dataset.oid); sDetail(); $('s-dlg').showModal(); $('s-dlg').scrollTop = 0;
   };
-  $('s-detail').addEventListener('click', guard(async e => {
+  $('s-detail').addEventListener('click', busyGuard('جارٍ التنفيذ…', async e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.proof) {
       const blob = await api('/storage/v1/object/authenticated/store-proofs/' + sCur.proof_path, { raw: true });
@@ -760,7 +806,7 @@
     if (t.id === 's-del' && confirm('سيتم حذف الطلب نهائيًا. هل أنت متأكد؟')) {
       if (sCur.proof_path) await api('/storage/v1/object/store-proofs/' + sCur.proof_path, { method: 'DELETE' }).catch(() => {});
       await api(`/rest/v1/store_orders?id=eq.${sCur.id}`, { method: 'DELETE' });
-      $('s-dlg').close(); await sLoad(); toast('تم الحذف');
+      orders = orders.filter(x => x.id !== sCur.id); $('s-dlg').close(); sRender(); toast('تم الحذف');
     }
   }));
   $('s-close').onclick = () => $('s-dlg').close();
@@ -792,7 +838,7 @@
       : '<p class="empty-jobs">لا توجد منتجات بعد. اضغط "إضافة منتج".</p>';
   }
   function pEdit(p) {
-    pEditing = p || null; const f = $('prod-form'); f.reset();
+    pEditing = p || null; imgReady = null; const f = $('prod-form'); f.reset();
     $('prod-title').textContent = p ? 'تعديل منتج' : 'إضافة منتج';
     $('prod-del').hidden = !p;
     $('prod-preview').hidden = !p?.image; if (p?.image) $('prod-preview').src = pImg(p.image);
@@ -800,21 +846,23 @@
     else f.elements.sort.value = products.length ? Math.max(...products.map(x => x.sort)) + 1 : 1;
     $('prod-dlg').showModal();
   }
+  let imgReady = null;
   $('prod-new').onclick = () => pEdit();
   $('prod-cancel').onclick = () => $('prod-dlg').close();
   $('prod-form').elements.image.addEventListener('change', e => {
     const f = e.target.files[0]; $('prod-preview').hidden = !f; if (f) $('prod-preview').src = URL.createObjectURL(f);
+    imgReady = f ? shrink(f, 1000) : null; imgReady?.catch(() => {});
   });
-  $('prods-list').onclick = guard(async e => {
+  $('prods-list').onclick = busyGuard('جارٍ التحديث…', async e => {
     const ed = e.target.closest('[data-pedit]'), tg = e.target.closest('[data-ptoggle]');
     if (ed) pEdit(products.find(p => p.id == ed.dataset.pedit));
     if (tg) {
       const p = products.find(x => x.id == tg.dataset.ptoggle); tg.disabled = true;
       await api('/rest/v1/store_products?id=eq.' + p.id, { method: 'PATCH', body: { active: !p.active } });
-      await sLoad(); toast(p.active ? 'تم الإخفاء من المتجر' : 'أصبح ظاهرًا في المتجر');
+      p.active = !p.active; pRender(); toast(p.active ? 'أصبح ظاهرًا في المتجر' : 'تم الإخفاء من المتجر');
     }
   });
-  $('prod-form').onsubmit = guard(async e => {
+  $('prod-form').onsubmit = busyGuard('جارٍ حفظ المنتج…', async e => {
     e.preventDefault();
     const f = e.target, el = f.elements, btn = f.querySelector('[type=submit]');
     const name = el.name.value.trim(), description = el.description.value.trim(), price = toNum(el.price.value);
@@ -825,21 +873,28 @@
     btn.disabled = true;
     try {
       if (file) {
+        prog.step('جارٍ تجهيز الصورة…', 30);
+        const blob = await (imgReady || shrink(file, 1000));
         body.image = `products/${uid()}.jpg`;
-        await api('/storage/v1/object/store/' + body.image, { method: 'POST', body: await shrink(file, 1200), headers: { 'Content-Type': 'image/jpeg' } });
+        prog.step('جارٍ رفع الصورة…', 78);
+        await api('/storage/v1/object/store/' + body.image, { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } });
       }
+      prog.step('جارٍ حفظ المنتج…', 94);
       const r = await api(pEditing ? '/rest/v1/store_products?id=eq.' + pEditing.id : '/rest/v1/store_products',
         { method: pEditing ? 'PATCH' : 'POST', body, headers: { Prefer: 'return=representation' } });
       if (!r?.length) throw new Error('NOT_SAVED');
       if (file && old) api('/storage/v1/object/store/' + old, { method: 'DELETE' }).catch(() => {});
+      // يظهر فورًا من رد الخادم، من غير ما نستنى تحميل كل البيانات من جديد
+      if (pEditing) Object.assign(pEditing, r[0]); else products.push(r[0]);
+      products.sort((a, b) => a.sort - b.sort || a.id - b.id);
     } finally { btn.disabled = false; }
-    $('prod-dlg').close(); await sLoad(); toast(pEditing ? 'تم حفظ التعديلات' : 'تمت إضافة المنتج');
+    $('prod-dlg').close(); pRender(); toast(pEditing ? 'تم حفظ التعديلات' : 'تمت إضافة المنتج');
   });
-  $('prod-del').onclick = guard(async () => {
+  $('prod-del').onclick = busyGuard('جارٍ حذف المنتج…', async () => {
     if (!pEditing || !confirm('سيتم حذف المنتج من المتجر نهائيًا (الطلبات القديمة تفضل محفوظة). متابعة؟')) return;
     await api('/rest/v1/store_products?id=eq.' + pEditing.id, { method: 'DELETE' });
     if (pEditing.image) api('/storage/v1/object/store/' + pEditing.image, { method: 'DELETE' }).catch(() => {});
-    $('prod-dlg').close(); await sLoad(); toast('تم الحذف');
+    products = products.filter(x => x.id !== pEditing.id); $('prod-dlg').close(); pRender(); toast('تم الحذف');
   });
 
   if (session) open().catch(e => { if (e.message !== 'AUTH') logout('تعذر تحميل البيانات. سجّل الدخول من جديد.'); });

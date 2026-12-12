@@ -623,3 +623,49 @@ tr.is-urgent td{background:#fff1f0}
   .quickbar a:first-child .tip::after{inset-inline-start:17px}.quickbar a:last-child .tip::after{inset-inline-end:17px}
   .quickbar a.hint:first-child .tip,.quickbar a.hint:last-child .tip{transform:none}
 }
+
+/* النص الطويل جدًا ما يخرجش برة الكارت: يتقص ويظهر "…" */
+.grid.store{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+.product,.grid>li{min-width:0}
+.product h3,.product p,.s-head h2{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.product h3{-webkit-line-clamp:2;line-clamp:2}
+.product p{-webkit-line-clamp:3;line-clamp:3}
+.s-head h2{-webkit-line-clamp:2;line-clamp:2}
+.s-head>div{min-width:0}
+.job-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#s-rows td,#c-rows td,#rows td{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog dd,.msg-box{overflow-wrap:anywhere}
+@media(max-width:640px){#s-rows td,#c-rows td,#rows td{max-width:none;white-space:normal;overflow-wrap:anywhere}}
+
+/* لوحة التحكم: شاشة التقدّم بعداد نسبة مئوية لحد ما العملية تخلص */
+dialog.prog{width:auto;min-width:240px;padding:28px 34px 24px;text-align:center;border-radius:24px;overflow:hidden}
+dialog.prog::backdrop{background:#0b1628cc;backdrop-filter:blur(4px)}
+.prog-ring{position:relative;width:120px;height:120px;margin:0 auto 12px}
+.prog-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.prog-ring circle{fill:none;stroke-width:9}
+.prog-ring .bg{stroke:#f1f3f8}
+.prog-ring .fg{stroke:var(--orange);stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327;filter:drop-shadow(0 2px 6px #ef7b2d66)}
+.prog-ring b{position:absolute;inset:0;display:grid;place-items:center;font:900 1.7rem "Plus Jakarta Sans",Tajawal,sans-serif;color:var(--navy-d);font-variant-numeric:tabular-nums}
+.prog-ring::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px dashed #f5b32666;animation:prog-spin 6s linear infinite}
+@keyframes prog-spin{to{transform:rotate(360deg)}}
+.prog-text{margin:0 0 12px;font-weight:800;color:var(--navy)}
+.prog-bar{height:6px;border-radius:9px;background:#f1f3f8;overflow:hidden}
+.prog-bar span{display:block;height:100%;width:0;background:var(--grad);border-radius:inherit;position:relative}
+.prog-bar span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff99,transparent);animation:prog-shine 1s linear infinite}
+@keyframes prog-shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+/* لوجو الهيدر المتحرك: دخول سريع زي المندوب، وكل كام ثانية "انطلاقة" خفيفة مع لمعة وخطوط سرعة */
+.brand{position:relative;display:inline-block;isolation:isolate}
+.brand img{animation:logo-in .95s cubic-bezier(.2,.9,.25,1.25) both,logo-ride 7s 1.4s ease-in-out infinite;transform-origin:30% 70%;will-change:transform}
+.brand::after{content:"";position:absolute;inset:0;pointer-events:none;-webkit-mask:url(../assets/logo.png) center/100% 100% no-repeat;mask:url(../assets/logo.png) center/100% 100% no-repeat;
+  background:linear-gradient(105deg,transparent 38%,#fff9 47%,#fffffff2 50%,#fff9 53%,transparent 62%) no-repeat;background-size:260% 100%;background-position:160% 0;animation:logo-shine 7s 1.4s ease-in-out infinite,logo-in .95s cubic-bezier(.2,.9,.25,1.25) both}
+.brand::before{content:"";position:absolute;left:-22px;top:42%;width:20px;height:12px;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,transparent,var(--orange)) 0 0/100% 2px no-repeat,linear-gradient(90deg,transparent,var(--yellow)) 6px 5px/70% 2px no-repeat,linear-gradient(90deg,transparent,var(--orange)) 2px 10px/85% 2px no-repeat;
+  animation:logo-lines 7s 1.4s ease-in-out infinite}
+.brand:hover img{animation:logo-in .95s both,logo-hop .7s ease-in-out}
+@keyframes logo-in{0%{opacity:0;transform:translateX(-46px) skewX(-14deg);filter:blur(5px)}55%{opacity:1;filter:blur(0);transform:translateX(7px) skewX(5deg)}78%{transform:translateX(-2px) skewX(-1deg)}100%{opacity:1;transform:none;filter:none}}
+@keyframes logo-ride{0%,80%,100%{transform:none}84%{transform:translateX(-4px) rotate(-1.5deg)}89%{transform:translateX(5px) rotate(1deg)}93%{transform:translateX(-1px)}96%{transform:none}}
+@keyframes logo-shine{0%,80%{background-position:160% 0}96%,100%{background-position:-60% 0}}
+@keyframes logo-lines{0%,82%,100%{opacity:0;transform:translateX(8px)}86%{opacity:1;transform:none}93%{opacity:0;transform:translateX(-10px)}}
+@keyframes logo-hop{0%,100%{transform:none}30%{transform:translateX(-4px) rotate(-2deg)}60%{transform:translateX(5px) rotate(1deg)}}
+@media(prefers-reduced-motion:reduce){.brand img,.brand::after,.brand::before{animation:none!important}.brand::after{display:none}}
