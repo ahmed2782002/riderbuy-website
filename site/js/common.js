@@ -25,7 +25,7 @@
     const langs = Object.entries(I18N.LANGS).map(([k, v]) => `<li><button type="button" role="option" lang="${k}" data-lang="${k}" aria-selected="${k === I18N.lang}">${v.name}</button></li>`).join('');
     document.getElementById('header').innerHTML = `
       <div class="wrap bar">
-        <a class="brand" href="${root}index.html"><img src="${root}assets/logo.png" alt="${T('brand.full')}" width="165" height="44"></a>
+        <a class="brand anim" href="${root}index.html"><img src="${root}assets/logo.png" alt="${T('brand.full')}" width="165" height="44"><span class="logo-ico" aria-hidden="true"></span><span class="logo-txt" aria-hidden="true"></span></a>
         <nav id="nav" aria-label="${T('brand')}">${nav()}</nav>
         <div class="lang">
           <button type="button" class="lang-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${T('lang')}">${globe}<span>${I18N.LANGS[I18N.lang].name}</span></button>

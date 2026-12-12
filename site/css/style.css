@@ -654,18 +654,25 @@ dialog.prog::backdrop{background:#0b1628cc;backdrop-filter:blur(4px)}
 .prog-bar span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff99,transparent);animation:prog-shine 1s linear infinite}
 @keyframes prog-shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 
-/* لوجو الهيدر المتحرك: دخول سريع زي المندوب، وكل كام ثانية "انطلاقة" خفيفة مع لمعة وخطوط سرعة */
-.brand{position:relative;display:inline-block;isolation:isolate}
-.brand img{animation:logo-in .95s cubic-bezier(.2,.9,.25,1.25) both,logo-ride 7s 1.4s ease-in-out infinite;transform-origin:30% 70%;will-change:transform}
-.brand::after{content:"";position:absolute;inset:0;pointer-events:none;-webkit-mask:url(../assets/logo.png) center/100% 100% no-repeat;mask:url(../assets/logo.png) center/100% 100% no-repeat;
-  background:linear-gradient(105deg,transparent 38%,#fff9 47%,#fffffff2 50%,#fff9 53%,transparent 62%) no-repeat;background-size:260% 100%;background-position:160% 0;animation:logo-shine 7s 1.4s ease-in-out infinite,logo-in .95s cubic-bezier(.2,.9,.25,1.25) both}
-.brand::before{content:"";position:absolute;left:-22px;top:42%;width:20px;height:12px;pointer-events:none;opacity:0;
-  background:linear-gradient(90deg,transparent,var(--orange)) 0 0/100% 2px no-repeat,linear-gradient(90deg,transparent,var(--yellow)) 6px 5px/70% 2px no-repeat,linear-gradient(90deg,transparent,var(--orange)) 2px 10px/85% 2px no-repeat;
-  animation:logo-lines 7s 1.4s ease-in-out infinite}
-.brand:hover img{animation:logo-in .95s both,logo-hop .7s ease-in-out}
-@keyframes logo-in{0%{opacity:0;transform:translateX(-46px) skewX(-14deg);filter:blur(5px)}55%{opacity:1;filter:blur(0);transform:translateX(7px) skewX(5deg)}78%{transform:translateX(-2px) skewX(-1deg)}100%{opacity:1;transform:none;filter:none}}
-@keyframes logo-ride{0%,80%,100%{transform:none}84%{transform:translateX(-4px) rotate(-1.5deg)}89%{transform:translateX(5px) rotate(1deg)}93%{transform:translateX(-1px)}96%{transform:none}}
-@keyframes logo-shine{0%,80%{background-position:160% 0}96%,100%{background-position:-60% 0}}
-@keyframes logo-lines{0%,82%,100%{opacity:0;transform:translateX(8px)}86%{opacity:1;transform:none}93%{opacity:0;transform:translateX(-10px)}}
-@keyframes logo-hop{0%,100%{transform:none}30%{transform:translateX(-4px) rotate(-2deg)}60%{transform:translateX(5px) rotate(1deg)}}
-@media(prefers-reduced-motion:reduce){.brand img,.brand::after,.brand::before{animation:none!important}.brand::after{display:none}}
+/* لوجو الهيدر المتحرك: الأيقونة (المندوب والعربية) تمشي على كلمة "رايدر باي" وتاكلها، وبعدين ترجع مكانها والكلمة ترجع تاني.
+   الصورة متقسمة نصين: الأيقونة من 0 لـ 328 والكلمة من 328 لـ 651 (من عرض 651) */
+.brand{position:relative;display:inline-block}
+.brand .logo-ico,.brand .logo-txt{position:absolute;top:0;bottom:0;pointer-events:none;background:url(../assets/logo.png) no-repeat}
+.brand .logo-ico{left:0;width:50.4%;background-size:198.4% 100%;background-position:0 0;z-index:2;transform-origin:50% 85%;animation:logo-drive 9s 1.2s cubic-bezier(.45,.05,.4,1) infinite}
+.brand .logo-txt{left:50.4%;right:0;background-size:201.6% 100%;background-position:100% 0;animation:logo-eat 9s 1.2s cubic-bezier(.45,.05,.4,1) infinite}
+.brand.anim img{visibility:hidden}
+@keyframes logo-drive{
+  0%,50%{transform:none}
+  52%{transform:translateX(-5%) rotate(-3deg)}
+  70%{transform:translateX(101%) rotate(1deg)}
+  72%{transform:translateX(101%) rotate(-4deg) scale(1.06)}
+  74%{transform:translateX(101%) rotate(3deg) scale(1.06)}
+  76%,78%{transform:translateX(101%) rotate(0)}
+  94%{transform:translateX(-3%) rotate(2deg)}
+  97%{transform:translateX(1%)}
+  100%{transform:none}}
+@keyframes logo-eat{
+  0%,52%{clip-path:inset(0 0 0 0)}
+  70%,78%{clip-path:inset(0 0 0 100%)}
+  94%,100%{clip-path:inset(0 0 0 0)}}
+@media(prefers-reduced-motion:reduce){.brand .logo-ico,.brand .logo-txt{animation:none}}
