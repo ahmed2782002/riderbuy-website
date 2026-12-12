@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
+import { art } from './art.mjs';
 
 const S = new URL('./site/', import.meta.url);
 // سياسة الحماية من XSS: لا يعمل أي سكربت إلا ملفات الموقع نفسه (GitHub Pages لا يقرأ ملف _headers)
@@ -66,7 +67,7 @@ ${body}
 `);
 }
 
-const pageHead = (t, s) => `<div class="page-head"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap">${tx(t, 'h1')}${tx(s, 'p')}</div></div>`;
+const pageHead = (t, s, a) => `<div class="page-head${a ? ' has-art' : ''}"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap">${tx(t, 'h1')}${tx(s, 'p')}${a ? art(a, 'end') : ''}</div></div>`;
 const cta = `<section class="cta"><div class="wrap">${tx('cta.title', 'h2')}${tx('cta.sub', 'p')}<a class="btn" href="register.html">${tx('cta.btn')}<span class="arrow" aria-hidden="true"></span></a></div></section>`;
 const heading = (t, s) => `<div class="heading">${tx(t, 'h2')}${s ? tx(s, 'p', 'class="sub"') : ''}</div>`;
 const cities = '<ul class="cities" data-cities></ul>';
@@ -98,20 +99,20 @@ ${tx('hero.sub', 'p', 'class="lead"')}
 </div>
 <svg class="wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c240 40 480 40 720 0s480-40 720 0v40H0z"/></svg>
 </div>
-<section><div class="wrap">${heading('feat.title', 'feat.sub')}
+<section>${art('rider')}<div class="wrap">${heading('feat.title', 'feat.sub')}
 <ul class="grid features">${features.map(([i, a, b]) => `<li class="card">${icon(ICONS[i])}${tx(a, 'h3')}${tx(b, 'p')}</li>`).join('')}</ul></div></section>
-<section class="alt"><div class="wrap">${heading('steps.title', 'steps.sub')}
+<section class="alt">${art('steps', 'end')}<div class="wrap">${heading('steps.title', 'steps.sub')}
 <ol class="grid steps">${steps.map(([a, b]) => `<li class="card">${tx(a, 'h3')}${tx(b, 'p')}</li>`).join('')}</ol></div></section>
-<section><div class="wrap">${heading('jobs.latest', 'jobs.sub')}<ul class="grid jobs" data-jobs data-limit="3"></ul><p class="center more"><a class="btn ghost dark" href="jobs.html">${tx('jobs.all')}<span class="arrow" aria-hidden="true"></span></a></p></div></section>
-<section class="alt"><div class="wrap">${heading('cities.title')}${cities}</div></section>
-<section><div class="wrap narrow">${heading('faq.title')}
+<section>${art('jobs')}<div class="wrap">${heading('jobs.latest', 'jobs.sub')}<ul class="grid jobs" data-jobs data-limit="3"></ul><p class="center more"><a class="btn ghost dark" href="jobs.html">${tx('jobs.all')}<span class="arrow" aria-hidden="true"></span></a></p></div></section>
+<section class="alt">${art('map', 'end')}<div class="wrap">${heading('cities.title')}${cities}</div></section>
+<section>${art('chat')}<div class="wrap narrow">${heading('faq.title')}
 <div data-faq>${[1, 2, 3, 4, 5, 6].map(i => `<details>${tx('q' + i, 'summary')}${tx('a' + i, 'p')}</details>`).join('')}</div></div></section>
-<section class="alt"><div class="wrap">${heading('follow.title')}<div class="social"></div>${tx('follow.empty', 'p', 'data-when-empty')}</div></section>
+<section class="alt">${art('social', 'end')}<div class="wrap">${heading('follow.title')}<div class="social"></div>${tx('follow.empty', 'p', 'data-when-empty')}</div></section>
 ${cta}`);
 
-page('jobs.html', 'jobs', 'nav.jobs', pageHead('nav.jobs', 'jobs.sub') + `
+page('jobs.html', 'jobs', 'nav.jobs', pageHead('nav.jobs', 'jobs.sub', 'jobs') + `
 <section><div class="wrap"><ul class="grid jobs" data-jobs></ul></div></section>
-<section class="alt"><div class="wrap">${heading('jobs.cities')}${cities}</div></section>${cta}`);
+<section class="alt">${art('map')}<div class="wrap">${heading('jobs.cities')}${cities}</div></section>${cta}`);
 
 const field = (name, label, input, cond) => `<div class="field"${cond ? ` data-if="${cond}"` : ''}>${label}${input}</div>`;
 const text = (name, type = 'text', attrs = '', cond = '') => field(name, `<label for="${name}" data-i18n="f.${name}">${ar('f.' + name)}</label>`, `<input id="${name}" name="${name}" type="${type}" ${attrs}>`, cond);
@@ -125,7 +126,7 @@ const docPair = (g, ic, cond = '') => `<div class="doc-group"${cond ? ` data-nee
 const select = name => field(name, `<label for="${name}" data-i18n="f.${name}">${ar('f.' + name)}</label>`, `<select id="${name}" name="${name}"></select>`);
 const legend = (n, key) => `<legend><span class="num">${n}</span>${tx(key)}</legend>`;
 
-page('register.html', 'register', 'reg.title', pageHead('reg.title', 'reg.sub') + `
+page('register.html', 'register', 'reg.title', pageHead('reg.title', 'reg.sub', 'card') + `
 <section class="form-section"><div class="wrap narrow">
 <div id="alert" class="alert" role="alert" hidden></div>
 <div id="success" class="success" role="status" tabindex="-1" hidden>
@@ -163,7 +164,7 @@ ${docPair('registration', 'car', 'car')}
 <div id="progress" class="progress" hidden><span></span></div>
 </form></div></section>`, { extra: '\n<script src="js/register.js"></script>' });
 
-page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub') + `
+page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub', 'route') + `
 <section class="form-section"><div class="wrap narrow">
 <form id="track" class="panel-card track-form" novalidate>
 <div class="track-tabs" role="tablist"><button type="button" role="tab" data-type="app" aria-selected="true" data-i18n="track.tab_app">${ar('track.tab_app')}</button><button type="button" role="tab" data-type="complaint" aria-selected="false" data-i18n="track.tab_cmp">${ar('track.tab_cmp')}</button></div>
@@ -178,7 +179,7 @@ page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub') 
 // الشكاوي والاستفسارات: الأقسام هنا لازم تطابق جدول departments في 007_complaints.sql
 const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs', 'hr', 'development'];
 const cfield = (id, labelKey, input, wide = '') => `<div class="field${wide}"><label for="${id}" data-i18n="${labelKey}">${ar(labelKey)}</label>${input}</div>`;
-page('complaints.html', 'complaints', 'cmp.title', pageHead('cmp.title', 'cmp.sub') + `
+page('complaints.html', 'complaints', 'cmp.title', pageHead('cmp.title', 'cmp.sub', 'chat') + `
 <section class="form-section"><div class="wrap narrow">
 <div id="c-success" class="success" role="status" tabindex="-1" hidden>
 <svg class="check-anim" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
@@ -203,7 +204,7 @@ ${cfield('c-msg', 'cmp.msg', `<textarea id="c-msg" name="message" rows="6" maxle
 
 // المتجر: المنتجات من قاعدة البيانات (store_products)، والطلب يروح للمدير الأساسي في اللوحة
 const sfield = (id, labelKey, input, extra = '') => `<div class="field"><label for="${id}" data-i18n="${labelKey}">${ar(labelKey)}</label>${input}${extra}</div>`;
-page('store.html', 'store', 'store.title', pageHead('store.title', 'store.sub') + `
+page('store.html', 'store', 'store.title', pageHead('store.title', 'store.sub', 'store') + `
 <section><div class="wrap"><ul class="grid store" data-store><li class="card skeleton"></li><li class="card skeleton"></li><li class="card skeleton"></li></ul>
 ${tx('store.empty', 'p', 'class="empty-jobs" id="s-empty" hidden')}</div></section>
 <dialog id="s-dlg" class="store-dlg" aria-labelledby="s-title">
@@ -222,10 +223,10 @@ ${sfield('s-note', 'store.note', `<textarea id="s-note" name="note" rows="2" max
 <div class="row center-row" id="s-actions"><button class="btn submit" type="submit"><span class="spinner" aria-hidden="true"></span>${tx('store.send', 'span', 'class="label"')}</button><button class="btn ghost dark" type="button" id="s-cancel">${tx('store.cancel')}</button></div>
 </form></dialog>`, { extra: '\n<script src="js/store.js"></script>' });
 
-page('about.html', 'about', 'about.title', pageHead('about.title', 'about.sub') + `
+page('about.html', 'about', 'about.title', pageHead('about.title', 'about.sub', 'rider') + `
 <section><div class="wrap narrow prose">${tx('about.p1', 'p', 'class="lead-dark"')}${tx('about.p2', 'p')}</div></section>
 <section class="alt"><div class="wrap"><ul class="grid features">${features.map(([i, a, b]) => `<li class="card">${icon(ICONS[i])}${tx(a, 'h3')}${tx(b, 'p')}</li>`).join('')}</ul></div></section>
-<section id="contact"><div class="wrap narrow">${heading('contact.title', 'contact.sub')}<div class="panel-card">${tx('contact.empty', 'p', 'data-when-empty')}<div class="contact-list"></div>${tx('contact.social', 'h2')}<div class="social"></div></div></div></section>${cta}`);
+<section id="contact">${art('social')}<div class="wrap narrow">${heading('contact.title', 'contact.sub')}<div class="panel-card">${tx('contact.empty', 'p', 'data-when-empty')}<div class="contact-list"></div>${tx('contact.social', 'h2')}<div class="social"></div></div></div></section>${cta}`);
 
 // "تواصل معنا" اتدمجت في صفحة "من نحن": الرابط القديم يحوّل لها
 page('contact.html', 'about', 'contact.title', `<section><div class="wrap center"><a class="btn" href="about.html#contact">${tx('contact.title')}</a></div></section>`, { head: '\n<meta http-equiv="refresh" content="0; url=about.html#contact">' });

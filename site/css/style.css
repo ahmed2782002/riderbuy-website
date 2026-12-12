@@ -503,12 +503,6 @@ body.is-sending{overflow:hidden}
 .boot .sending-bar span{width:40%;animation:flow 1.5s linear infinite,boot-bar 1.4s ease-in-out infinite}
 @keyframes boot-bar{0%{transform:translateX(160%)}100%{transform:translateX(-260%)}}
 @media (prefers-reduced-motion:reduce){.boot .sending-bar span{animation:none;width:100%}}
-/* علامة رايدر باي خفيفة في خلفية المساحات الفاضية (فوق لون القسم وتحت محتواه) */
-main section:not(.cta){isolation:isolate}
-main section:not(.cta)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url(../assets/icon.png) no-repeat right 4% top 50%/min(380px,55vw);opacity:.05}
-main section:not(.cta):nth-of-type(even)::before{background-position:left 4% top 50%}
-.admin-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(../assets/icon.png) no-repeat center 60%/min(520px,70vw);opacity:.05}
-@media (max-width:700px){main section:not(.cta)::before,main section:not(.cta):nth-of-type(even)::before{background-position:center;opacity:.04}}
 /* تقييم الشكوى بالنجوم */
 .rate-box{margin-top:18px;text-align:start;border-top:1px dashed var(--line);padding-top:18px}
 .rate-box h3{margin:0;text-align:center}
@@ -676,3 +670,79 @@ dialog.prog::backdrop{background:#0b1628cc;backdrop-filter:blur(4px)}
   70%,78%{clip-path:inset(0 0 0 100%)}
   94%,100%{clip-path:inset(0 0 0 0)}}
 @media(prefers-reduced-motion:reduce){.brand .logo-ico,.brand .logo-txt{animation:none}}
+
+/* رسومات المساحات الفاضية: رسمة متحركة بتعبر عن كل قسم، جنب العنوان (بدل العلامات المائية).
+   بتظهر بس لما يكون فيه مكان فاضي فعلًا (شاشات واسعة)، وما بتاخدش ضغطات */
+.sec-art{--ink:var(--navy);--paper:#fff;--line:#e6e9f0;position:absolute;pointer-events:none;display:none}
+.sec-art svg{display:block;width:100%;height:auto;overflow:visible}
+.sec-art .ik{fill:var(--ink)}.sec-art .iks{stroke:var(--ink)}.sec-art .pp{fill:var(--paper)}
+.sec-art .ln{fill:var(--line)}.sec-art .lns{stroke:var(--line)}
+section.alt>.sec-art{--paper:#fff;--line:#e2e6ee}
+@media(min-width:1180px){
+  main section>.sec-art{display:block;top:34px;width:190px;inset-inline-start:max(16px,calc(50% - 575px))}
+  main section>.sec-art.end{inset-inline-start:auto;inset-inline-end:max(16px,calc(50% - 575px))}
+}
+/* في رأس الصفحة الغامق: الألوان بتتعكس عشان تبان */
+.page-head .sec-art{--ink:#e8eef8;--paper:#1f3557;--line:#ffffff2a;top:50%;inset-inline-end:20px;width:190px;transform:translateY(-50%);animation:art-in .9s .25s var(--ease) both}
+@media(min-width:900px){.page-head .sec-art{display:block}.page-head.has-art .wrap{padding-inline-end:250px}}
+@keyframes art-in{from{opacity:0;transform:translateY(-40%) scale(.9)}to{opacity:1;transform:translateY(-50%)}}
+.sec-art g,.sec-art path,.sec-art circle,.sec-art ellipse{transform-box:fill-box;transform-origin:center}
+
+/* المندوب */
+.a-wheel{animation:art-spin .7s linear infinite}
+.a-bob{animation:art-bob .5s ease-in-out infinite alternate}
+.a-road{animation:art-road .6s linear infinite}
+.a-speed path{animation:art-speed 1.1s ease-in-out infinite}
+@keyframes art-spin{to{transform:rotate(360deg)}}
+@keyframes art-bob{to{transform:translateY(-3px) rotate(-.6deg)}}
+@keyframes art-road{to{stroke-dashoffset:36}}
+@keyframes art-speed{0%{opacity:0;transform:translateX(16px)}40%{opacity:1}100%{opacity:0;transform:translateX(-18px)}}
+/* طلوع ونزول هادي */
+.a-bob2{animation:art-float 3.2s ease-in-out infinite}
+.a-shadow{animation:art-shadow 3.2s ease-in-out infinite}
+@keyframes art-float{50%{transform:translateY(-9px)}}
+@keyframes art-shadow{50%{transform:scaleX(.82);opacity:.7}}
+/* خطوات بتتعلّم */
+.a-step .dot{animation:art-dot 6s infinite}
+.a-step .tick{stroke-dasharray:20;stroke-dashoffset:20;animation:art-tick 6s infinite}
+.a-step.s1 .dot,.a-step.s1 .tick{animation-delay:.9s}.a-step.s2 .dot,.a-step.s2 .tick{animation-delay:1.8s}
+@keyframes art-dot{0%,6%{fill:var(--line)}12%,82%{fill:#ef7b2d}90%,100%{fill:var(--line)}}
+@keyframes art-tick{0%,8%{stroke-dashoffset:20}16%,82%{stroke-dashoffset:0}90%,100%{stroke-dashoffset:20}}
+.a-badge{animation:art-badge 6s infinite}
+@keyframes art-badge{0%,44%{transform:scale(0);opacity:0}52%{transform:scale(1.2);opacity:1}58%,84%{transform:scale(1);opacity:1}92%,100%{transform:scale(0);opacity:0}}
+/* نجوم بتلمع */
+.a-tw{animation:art-tw 2.4s ease-in-out infinite}
+.a-tw.t2{animation-delay:.6s}.a-tw.t3{animation-delay:1.2s}.a-tw.t4{animation-delay:1.8s}
+@keyframes art-tw{0%,100%{transform:scale(.3) rotate(0);opacity:.2}50%{transform:scale(1) rotate(45deg);opacity:1}}
+/* دبابيس الخريطة والطريق */
+.a-pin{animation:art-pin 5s cubic-bezier(.3,1.5,.6,1) infinite}
+.a-pin.p2{animation-delay:.35s}.a-pin.p3{animation-delay:.7s}
+@keyframes art-pin{0%{transform:translateY(-40px);opacity:0}12%,86%{transform:none;opacity:1}94%,100%{transform:translateY(-12px);opacity:0}}
+.page-head .a-pin{animation-name:art-pin-soft}
+@keyframes art-pin-soft{0%,100%{transform:none}50%{transform:translateY(-8px)}}
+.a-route{animation:art-road 1.2s linear infinite reverse}
+/* فقاعات الكلام */
+.a-pop{animation:art-pop 6s cubic-bezier(.3,1.4,.6,1) infinite;opacity:0}
+.a-pop.b2{animation-delay:.8s}
+@keyframes art-pop{0%{transform:scale(.4);opacity:0}10%,82%{transform:none;opacity:1}92%,100%{transform:scale(.8);opacity:0}}
+.a-type{animation:art-type 1s ease-in-out infinite}
+.a-type.d2{animation-delay:.15s}.a-type.d3{animation-delay:.3s}
+@keyframes art-type{0%,60%,100%{transform:none;opacity:.6}30%{transform:translateY(-6px);opacity:1}}
+/* قلوب طالعة وإشعار بيرن */
+.a-float{animation:art-heart 3s ease-out infinite;opacity:0}
+.a-float.f2{animation-delay:1s}.a-float.f3{animation-delay:2s}
+@keyframes art-heart{0%{transform:translate(-30px,40px) scale(.3);opacity:0}20%{opacity:1}100%{transform:translate(0,-30px) scale(1.1);opacity:0}}
+.a-ring{animation:art-ring 2.6s ease-in-out infinite}
+@keyframes art-ring{0%,60%,100%{transform:none}65%{transform:rotate(-14deg) scale(1.1)}72%{transform:rotate(12deg) scale(1.1)}79%{transform:rotate(-8deg)}86%{transform:none}}
+/* البطاقة بتتكتب */
+.a-write{stroke-dasharray:80;stroke-dashoffset:80;animation:art-write 6s ease-in-out infinite}
+.a-write.w2{animation-delay:.5s}.a-write.w3{animation-delay:1s}
+.a-write.lns{stroke:#f5b326}
+@keyframes art-write{0%,6%{stroke-dashoffset:80}22%,84%{stroke-dashoffset:0}94%,100%{stroke-dashoffset:80}}
+/* المتجر: نطّ بالتبادل */
+.a-jump{animation:art-jump 1.6s cubic-bezier(.4,0,.5,1) infinite}
+.a-jump.j2{animation-delay:.8s}
+.a-shadow.s2{animation:art-shadow 1.6s .8s infinite}
+.a-shadow.s1{animation:art-shadow 1.6s infinite}
+@keyframes art-jump{0%,100%{transform:none}40%{transform:translateY(-18px) rotate(-3deg)}60%{transform:translateY(-14px) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.sec-art *,.page-head .sec-art{animation:none!important}.a-pop,.a-float{opacity:1}.a-write{stroke-dashoffset:0}.a-badge{transform:none}}
