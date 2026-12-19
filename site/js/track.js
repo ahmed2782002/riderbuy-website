@@ -77,6 +77,7 @@
     const paint = n => f.querySelectorAll('.stars label').forEach((l, i) => l.classList.toggle('on', i < n));
     f.addEventListener('change', e => { if (e.target.name === 'stars') { rateStars = +e.target.value; paint(rateStars); } });
     f.querySelectorAll('.stars label').forEach((l, i) => { l.onmouseenter = () => paint(i + 1); l.onmouseleave = () => paint(rateStars); });
+    RB.textOnly(f.elements.comment);
     f.elements.comment.addEventListener('input', e => { rateText = e.target.value; });
     const say = k => { rateKey = k; const a = f.querySelector('.alert'); a.textContent = k ? t(k) : ''; a.hidden = !k; };
     f.addEventListener('submit', async e => {
@@ -84,7 +85,7 @@
       const btn = f.querySelector('[type=submit]'); if (btn.disabled) return;
       const comment = f.elements.comment.value.trim();
       if (!rateStars) return say('e.stars');
-      if (comment.length > 500 || /[<>]/.test(comment)) return say('e.rate_comment');
+      if (comment.length > 500 || RB.cleanText(comment) !== comment) return say('e.rate_comment');
       say(''); btn.disabled = true; btn.classList.add('loading');
       try {
         await RB.request('/rest/v1/rpc/rate_complaint', { method: 'POST', body: { p_phone: asked.phone, p_code: asked.code, p_stars: rateStars, p_comment: comment } });

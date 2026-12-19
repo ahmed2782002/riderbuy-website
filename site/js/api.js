@@ -50,10 +50,25 @@ window.RB = (() => {
   const DEFAULT_CITIES = ['الرياض','جدة','مكة المكرمة','المدينة المنورة','الدمام','الخبر','الطائف','بريدة','تبوك','أبها','خميس مشيط','حائل','جازان','نجران','الجبيل'];
   const PLATFORMS = { instagram: 'Instagram', tiktok: 'TikTok', snapchat: 'Snapchat', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X' };
 
+  // خانات الكتابة الحرة (تفاصيل الشكوى، ملاحظة المتجر، تعليق التقييم): حروف وأرقام وعلامات الترقيم العادية بس.
+  // أي رموز تانية (< > { } = $ ; " ' ` وغيرها) بتتشال وهو بيكتب أو بيلصق، فمفيش أكواد تتكتب أصلًا
+  const NOT_TEXT = /[^\p{L}\p{M}\p{N}\s.,،؛؟?!:()\/%-]/gu;
+  const cleanText = s => s.replace(NOT_TEXT, '');
+  function textOnly(el) {
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const v = el.value, c = cleanText(v);
+      if (c === v) return;
+      // نحافظ على مكان المؤشر بعد شيل الرموز
+      const pos = cleanText(v.slice(0, el.selectionStart ?? v.length)).length;
+      el.value = c; try { el.setSelectionRange(pos, pos); } catch {}
+    });
+  }
+
   // منتجات المتجر: تظهر فورًا من النسخة المحفوظة بدل ما الزائر يستنى رد الخادم في كل زيارة
   const STORE = ['store', '/rest/v1/store_products?select=id,name,description,price,image&active=eq.true&order=sort.asc,id.asc', r => r || []];
   const onStore = cb => watch(...STORE, cb);
   const reloadStore = () => { delete fresh.store; return live(...STORE); };
 
-  return { request, configured, esc, safeUrl, settings, onSettings, onJobs, onFaqs, onTexts, onStore, reloadStore, DEFAULT_CITIES, PLATFORMS };
+  return { request, configured, esc, safeUrl, settings, onSettings, onJobs, onFaqs, onTexts, onStore, reloadStore, cleanText, textOnly, DEFAULT_CITIES, PLATFORMS };
 })();

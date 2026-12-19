@@ -58,6 +58,7 @@
   // الواتساب والكمية: أرقام فقط أثناء الكتابة واللصق
   el.whatsapp.addEventListener('input', e => { const v = onlyDigits(e.target.value).slice(0, 15); if (v !== e.target.value) e.target.value = v; });
   el.quantity.addEventListener('input', e => { const v = onlyDigits(e.target.value).slice(0, 2); if (v !== e.target.value) e.target.value = v; total(); });
+  RB.textOnly(el.note);
   el.full_name.addEventListener('input', e => { const v = e.target.value.replace(/[^\p{L}\p{M} .-]/gu, ''); if (v !== e.target.value) e.target.value = v; });
   form.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { el.quantity.value = Math.min(20, Math.max(1, (+el.quantity.value || 1) + +b.dataset.q)); total(); });
   form.addEventListener('input', e => { const f = e.target.closest('.field'); if (f?.classList.contains('invalid') && e.target.name) setError(e.target.name, ''); });
@@ -68,7 +69,7 @@
       full_name: name.length < 3 ? 'e.required' : !NAME_OK.test(name) ? 'e.cname' : '',
       whatsapp: !el.whatsapp.value ? 'e.required' : !waOk(el.whatsapp.value) ? 'e.whatsapp' : '',
       quantity: Number.isInteger(q) && q >= 1 && q <= 20 ? '' : 'e.qty',
-      note: note.length > 500 || /[<>]/.test(note) ? 'e.note' : ''
+      note: note.length > 500 || RB.cleanText(note) !== note ? 'e.note' : ''
     };
     Object.entries(errs).forEach(([k, v]) => setError(k, v));
     const first = Object.keys(errs).find(k => errs[k]);

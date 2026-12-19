@@ -16,6 +16,7 @@
   el.phone.addEventListener('input', e => { const v = onlyDigits(e.target.value).slice(0, 12); if (v !== e.target.value) e.target.value = v; });
   // الاسم: حروف فقط
   el.full_name.addEventListener('input', e => { const v = e.target.value.replace(/[^\p{L}\p{M} .-]/gu, ''); if (v !== e.target.value) e.target.value = v; });
+  RB.textOnly(el.message);
   el.message.addEventListener('input', () => { count.textContent = el.message.value.length + ' / 1000'; });
 
   // الأقسام اللي فيها أكثر من مسؤول (زي هنقرستيشن): العميل يختار الشخص. الأسماء من قاعدة البيانات
@@ -85,7 +86,7 @@
       dev_topic: g === 'development' && !topic ? 'e.topic' : '',
       kind: kindField.hidden || el.kind.value ? '' : 'e.kind',
       assigned_to: personField.hidden || el.assigned_to.value ? '' : 'e.person',
-      message: msg.length < 10 || prefix.length + msg.length > 1000 || /[<>]/.test(msg) ? 'e.msg' : ''
+      message: msg.length < 10 || prefix.length + msg.length > 1000 || RB.cleanText(msg) !== msg ? 'e.msg' : ''
     };
     Object.entries(errs).forEach(([k, v]) => setError(k, v));
     const first = Object.keys(errs).find(k => errs[k]);
