@@ -177,8 +177,19 @@ page('track.html', 'track', 'track.title', pageHead('track.title', 'track.sub', 
 </div></section>`, { extra: '\n<script src="js/track.js"></script>' });
 
 // الشكاوي والاستفسارات: الأقسام هنا لازم تطابق جدول departments في 007_complaints.sql
-const DEPTS = ['keeta', 'hungerstation', 'accounts', 'car_maintenance', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs', 'hr', 'development'];
+// تطبيقات التوصيل كلها تحت أيقونة واحدة، ولما يختارها يظهر له اختيار التطبيق نفسه (القسم الفعلي)
+const APPS = ['keeta', 'hungerstation', 'jahez', 'keemart', 'ninja', 'ninja_maqadi', 'the_chefs'];
+const DGROUPS = [
+  ['apps', 'dep.apps', '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2"/><path d="M9.5 9h5l-.5 5h-4z"/><path d="M10.8 9V8a1.2 1.2 0 0 1 2.4 0v1"/>'],
+  ['accounts', 'dep.accounts', '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8v3H8z"/><path d="M8.5 14h.01M12 14h.01M15.5 14h.01M8.5 17.5h.01M12 17.5h.01M15.5 17.5h.01"/>'],
+  ['car_maintenance', 'dep.car_maintenance', '<path d="M4 16l1.5-5A2 2 0 0 1 7.4 9.5h9.2a2 2 0 0 1 1.9 1.5L20 16v3h-3v-2H7v2H4z"/><circle cx="8" cy="15" r="1"/><circle cx="16" cy="15" r="1"/><path d="M9 6.5l1.5-2h3l1.5 2"/>'],
+  ['hr', 'dep.hr', '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c1-3.4 3.3-5 6-5s5 1.6 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.4-.2 4.2 1.2 5 4"/>'],
+  ['development', 'dep.development', '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>']
+];
+// خيارات "مسؤول التطوير"
+const DEV_TOPICS = ['contracts', 'inquiries', 'complaints', 'supervisors'];
 const cfield = (id, labelKey, input, wide = '') => `<div class="field${wide}"><label for="${id}" data-i18n="${labelKey}">${ar(labelKey)}</label>${input}</div>`;
+const radios = (id, labelKey, name, items, cls = 'choices') => `<span class="label" id="${id}" data-i18n="${labelKey}">${ar(labelKey)}</span><div class="${cls}" role="radiogroup" aria-labelledby="${id}">${items.map(([v, k, ico]) => `<label><input type="radio" name="${name}" value="${v}">${ico ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ico}</svg>` : ' '}${tx(k)}</label>`).join('')}</div>`;
 page('complaints.html', 'complaints', 'cmp.title', pageHead('cmp.title', 'cmp.sub', 'chat') + `
 <section class="form-section"><div class="wrap narrow">
 <div id="c-success" class="success" role="status" tabindex="-1" hidden>
@@ -191,9 +202,11 @@ ${tx('cmp.success', 'h2')}<p class="ref">${tx('cmp.ref')}: <b id="c-ref" dir="lt
 <div class="fields">
 ${cfield('c-name', 'cmp.name', '<input id="c-name" name="full_name" autocomplete="name" maxlength="100">')}
 ${cfield('c-phone', 'f.phone', '<input id="c-phone" name="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr">')}
-${cfield('c-dept', 'cmp.dept', `<select id="c-dept" name="department"><option value="" data-i18n="cmp.dept_ph">${ar('cmp.dept_ph')}</option>${DEPTS.map(d => `<option value="${d}" data-i18n="dep.${d}">${ar('dep.' + d)}</option>`).join('')}</select>`)}
+<div class="field wide" id="c-dept-field">${radios('l-dept', 'cmp.dept', 'dgroup', DGROUPS, 'tiles')}<input type="hidden" name="department" id="c-dept"></div>
+<div class="field wide" id="c-app-field" hidden>${radios('l-app', 'cmp.app', 'app', APPS.map(a => [a, 'dep.' + a]), 'choices chips')}</div>
+<div class="field wide" id="c-topic-field" hidden>${radios('l-topic', 'cmp.topic', 'dev_topic', DEV_TOPICS.map(d => [d, 'dev.' + d]), 'choices chips')}</div>
 <div class="field" id="c-person-field" hidden><label for="c-person" data-i18n="cmp.person">${ar('cmp.person')}</label><select id="c-person" name="assigned_to"></select></div>
-<div class="field"><span class="label" id="l-kind" data-i18n="cmp.kind">${ar('cmp.kind')}</span><div class="choices" role="radiogroup" aria-labelledby="l-kind"><label><input type="radio" name="kind" value="complaint"> ${tx('cmp.complaint')}</label><label><input type="radio" name="kind" value="question"> ${tx('cmp.question')}</label></div></div>
+<div class="field" id="c-kind-field"><span class="label" id="l-kind" data-i18n="cmp.kind">${ar('cmp.kind')}</span><div class="choices" role="radiogroup" aria-labelledby="l-kind"><label><input type="radio" name="kind" value="complaint"> ${tx('cmp.complaint')}</label><label><input type="radio" name="kind" value="question"> ${tx('cmp.question')}</label></div></div>
 <div class="field wide urgent-field" id="c-urgent-field" hidden><label class="check urgent-check"><input type="checkbox" name="urgent" id="c-urgent"><span><b data-i18n="cmp.urgent">${ar('cmp.urgent')}</b><small id="c-urgent-hint" data-i18n="cmp.urgent_hr">${ar('cmp.urgent_hr')}</small></span></label></div>
 ${cfield('c-msg', 'cmp.msg', `<textarea id="c-msg" name="message" rows="6" maxlength="1000" data-i18n-ph="cmp.msg_ph" placeholder="${ar('cmp.msg_ph')}"></textarea><small class="counter" id="c-count" dir="ltr">0 / 1000</small>`, ' wide')}
 </div>

@@ -47,9 +47,12 @@
     let q = document.getElementById('quickbar');
     if (!q) { q = document.createElement('nav'); q.id = 'quickbar'; q.className = 'quickbar'; document.body.append(q); }
     q.setAttribute('aria-label', t('brand'));
-    q.innerHTML = links.map(([k, h, key]) => `<a href="${root}${h}"${k === page ? ' aria-current="page"' : ''} aria-label="${T(key)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span class="tip">${T(key)}</span></a>`).join('');
+    // الشكاوي: أيقونة مميزة واسمها ظاهر دايمًا تحتها عشان المندوب يلاقيها بسهولة
+    q.innerHTML = links.map(([k, h, key]) => k === 'complaints'
+      ? `<a href="${root}${h}" class="q-cmp"${k === page ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span class="q-lbl">${T(key)}</span></a>`
+      : `<a href="${root}${h}"${k === page ? ' aria-current="page"' : ''} aria-label="${T(key)}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span class="tip">${T(key)}</span></a>`).join('');
     clearInterval(qTimer);
-    const items = [...q.querySelectorAll('a:not([aria-current])')];
+    const items = [...q.querySelectorAll('a:not([aria-current]):not(.q-cmp)')];
     const hint = () => {
       if (document.hidden || !matchMedia('(max-width:1100px)').matches) return;
       items.forEach(a => a.classList.remove('hint'));

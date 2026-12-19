@@ -19,15 +19,14 @@
     if (!products) return;
     $('s-empty').hidden = !!products.length;
     box.innerHTML = products.map((p, i) => `<li class="card product pop" style="--d:${i * 60}ms">
-      <div class="p-img">${p.image ? `<img src="${esc(img(p.image))}" alt="${esc(p.name)}" loading="lazy">` : bagIcon}</div>
+      <div class="p-img">${p.image ? `<img src="${esc(img(p.image))}" alt="${esc(p.name)}" width="400" height="300" decoding="async" ${i < 4 ? 'fetchpriority="high"' : 'loading="lazy"'}>` : bagIcon}</div>
       <h3>${esc(p.name)}</h3>${p.description ? `<p>${esc(p.description)}</p>` : ''}
       <div class="p-foot"><b class="price">${esc(money(p.price))}</b><button type="button" class="btn small" data-buy="${+p.id}">${esc(t('store.buy'))}</button></div></li>`).join('');
   }
-  function load() {
-    RB.request('/rest/v1/store_products?select=id,name,description,price,image&active=eq.true&order=sort.asc,id.asc')
-      .then(r => { products = r || []; render(); })
-      .catch(() => { products = []; render(); });
-  }
+  // أول مرة: من الخادم. بعد كده: النسخة المحفوظة تظهر فورًا وتتحدث في الخلفية لو اتغيّرت
+  const set = r => { products = r; render(); };
+  const load = () => RB.onStore(set).catch(() => { products ||= []; render(); });
+  const reload = () => RB.reloadStore().then(set).catch(() => {});
 
   function total() {
     const q = Math.min(20, Math.max(1, +el.quantity.value || 1));
@@ -94,7 +93,7 @@
       $('s-done').focus();
     } catch (err) {
       const inv = /INVALID:(\w+)/.exec(err.message);
-      if (inv?.[1] === 'product') { show('m.store_product'); load(); }
+      if (inv?.[1] === 'product') { show('m.store_product'); reload(); }
       else if (inv && el[inv[1]]) { setError(inv[1], { whatsapp: 'e.whatsapp', quantity: 'e.qty', note: 'e.note', full_name: 'e.cname' }[inv[1]] || 'e.required'); show('e.fields'); }
       else { const k = ['RATE_LIMIT', 'NETWORK', 'NOT_CONFIGURED'].find(x => err.message.includes(x)); show(k ? 'm.' + k : 'm.store_generic'); }
     } finally { busy = false; submit.disabled = false; submit.classList.remove('loading'); }

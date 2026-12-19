@@ -50,5 +50,10 @@ window.RB = (() => {
   const DEFAULT_CITIES = ['الرياض','جدة','مكة المكرمة','المدينة المنورة','الدمام','الخبر','الطائف','بريدة','تبوك','أبها','خميس مشيط','حائل','جازان','نجران','الجبيل'];
   const PLATFORMS = { instagram: 'Instagram', tiktok: 'TikTok', snapchat: 'Snapchat', facebook: 'Facebook', whatsapp: 'WhatsApp', x: 'X' };
 
-  return { request, configured, esc, safeUrl, settings, onSettings, onJobs, onFaqs, onTexts, DEFAULT_CITIES, PLATFORMS };
+  // منتجات المتجر: تظهر فورًا من النسخة المحفوظة بدل ما الزائر يستنى رد الخادم في كل زيارة
+  const STORE = ['store', '/rest/v1/store_products?select=id,name,description,price,image&active=eq.true&order=sort.asc,id.asc', r => r || []];
+  const onStore = cb => watch(...STORE, cb);
+  const reloadStore = () => { delete fresh.store; return live(...STORE); };
+
+  return { request, configured, esc, safeUrl, settings, onSettings, onJobs, onFaqs, onTexts, onStore, reloadStore, DEFAULT_CITIES, PLATFORMS };
 })();

@@ -28,7 +28,21 @@
     if (list.some(p => String(p.id) === keep)) el.assigned_to.value = keep;
     if (!list.length) setError('assigned_to', '');
   }
-  el.department.addEventListener('change', () => { fillPeople(); fillUrgent(); });
+  // القسم بيتختار من أيقونات: "تطبيقات التوصيل" تفتح اختيار التطبيق، و"مسؤول التطوير" تفتح نوع الطلب.
+  // القسم الفعلي اللي بيتبعت للخادم في الخانة المخفية department
+  const appField = document.getElementById('c-app-field'), topicField = document.getElementById('c-topic-field'), kindField = document.getElementById('c-kind-field');
+  function syncDept() {
+    const g = el.dgroup.value;
+    appField.hidden = g !== 'apps'; topicField.hidden = g !== 'development';
+    // في التطوير نوع الطلب (تعاقدات/استفسارات/شكاوي/تنسيق) بيحدد نوع الرسالة
+    kindField.hidden = g === 'development';
+    el.department.value = g === 'apps' ? el.app.value : g;
+    if (appField.hidden) setError('app', '');
+    if (topicField.hidden) setError('dev_topic', '');
+    if (kindField.hidden) setError('kind', '');
+    fillPeople(); fillUrgent();
+  }
+  form.addEventListener('change', e => { if (['dgroup', 'app'].includes(e.target.name)) syncDept(); });
   // رسالة عاجلة (تنبيه بصوت للمسؤول): الموارد البشرية (وفاة قريب مثلًا) والصيانة (حادث). لازم تطابق departments.allows_urgent
   const URGENT = { hr: 'cmp.urgent_hr', car_maintenance: 'cmp.urgent_car' };
   const urgentField = document.getElementById('c-urgent-field'), urgentHint = document.getElementById('c-urgent-hint');
@@ -60,18 +74,24 @@
 
   function validate() {
     const name = el.full_name.value.trim().replace(/\s+/g, ' '), msg = el.message.value.trim();
+    const g = el.dgroup.value, topic = g === 'development' ? el.dev_topic.value : '';
+    // نوع طلب التطوير يتكتب في أول الرسالة بالعربي عشان المسؤول يشوفه في اللوحة
+    const prefix = topic ? `[${I18N.DEFAULTS['dev.' + topic][0]}] ` : '';
     const errs = {
       full_name: name.length < 3 ? 'e.required' : !NAME_OK.test(name) ? 'e.cname' : '',
       phone: !el.phone.value ? 'e.required' : !saPhone(el.phone.value) ? 'e.phone' : '',
-      department: el.department.value ? '' : 'e.dept',
-      kind: el.kind.value ? '' : 'e.kind',
+      department: g ? '' : 'e.dept',
+      app: g === 'apps' && !el.app.value ? 'e.app' : '',
+      dev_topic: g === 'development' && !topic ? 'e.topic' : '',
+      kind: kindField.hidden || el.kind.value ? '' : 'e.kind',
       assigned_to: personField.hidden || el.assigned_to.value ? '' : 'e.person',
-      message: msg.length < 10 || msg.length > 1000 || /[<>]/.test(msg) ? 'e.msg' : ''
+      message: msg.length < 10 || prefix.length + msg.length > 1000 || /[<>]/.test(msg) ? 'e.msg' : ''
     };
     Object.entries(errs).forEach(([k, v]) => setError(k, v));
     const first = Object.keys(errs).find(k => errs[k]);
-    if (first) { (form.querySelector(`[name=${first}]`)).focus(); return null; }
-    return { full_name: name, phone: saPhone(el.phone.value), department: el.department.value, kind: el.kind.value, message: msg, urgent: !urgentField.hidden && el.urgent.checked, ...(personField.hidden ? {} : { assigned_to: el.assigned_to.value }) };
+    if (first) { form.querySelector(first === 'department' ? '[name=dgroup]' : `[name=${first}]`).focus(); return null; }
+    const kind = topic ? (topic === 'complaints' ? 'complaint' : 'question') : el.kind.value;
+    return { full_name: name, phone: saPhone(el.phone.value), department: el.department.value, kind, message: prefix + msg, urgent: !urgentField.hidden && el.urgent.checked, ...(personField.hidden ? {} : { assigned_to: el.assigned_to.value }) };
   }
 
   let busy = false;
@@ -98,7 +118,7 @@
   });
 
   document.getElementById('c-again').onclick = () => {
-    form.reset(); fillPeople(); fillUrgent(); count.textContent = '0 / 1000'; success.hidden = true; form.hidden = false; el.full_name.focus();
+    form.reset(); syncDept(); count.textContent = '0 / 1000'; success.hidden = true; form.hidden = false; el.full_name.focus();
   };
   if (!RB.configured) show('m.NOT_CONFIGURED');
 })();
