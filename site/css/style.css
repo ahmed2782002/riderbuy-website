@@ -765,3 +765,24 @@ section.alt>.sec-art{--paper:#fff;--line:#e2e6ee}
 .a-shadow.s1{animation:art-shadow 1.6s infinite}
 @keyframes art-jump{0%,100%{transform:none}40%{transform:translateY(-18px) rotate(-3deg)}60%{transform:translateY(-14px) rotate(2deg)}}
 @media(prefers-reduced-motion:reduce){.sec-art *,.page-head .sec-art{animation:none!important}.a-pop,.a-float{opacity:1}.a-write{stroke-dashoffset:0}.a-badge{transform:none}}
+
+/* لوحة التحكم: زيارات الموقع (للمدير الأساسي) */
+.v-box{margin-block:14px;padding:18px}
+.v-box h3{margin:0 0 14px;font-size:1.05rem}.v-box h3 small{font-weight:500;font-size:.85rem}
+.v-chart{display:flex;align-items:flex-end;gap:2px;height:180px;padding-top:8px;border-bottom:1px solid var(--line)}
+.v-col{position:relative;flex:1;height:100%;display:flex;align-items:flex-end;padding:0;border:0;background:none;cursor:pointer}
+.v-col i{display:block;width:100%;max-width:22px;margin-inline:auto;background:var(--orange);border-radius:4px 4px 0 0;transition:opacity .15s}
+.v-chart:hover .v-col i{opacity:.55}.v-chart .v-col:hover i,.v-col:focus-visible i{opacity:1}
+.v-col:hover::after,.v-col:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);z-index:3;white-space:nowrap;padding:6px 10px;border-radius:10px;background:var(--navy-d);color:#fff;font-size:.82rem;font-weight:700;pointer-events:none}
+.v-col:first-child:hover::after,.v-col:first-child:focus-visible::after{left:auto;right:0;transform:none}
+.v-col:last-child:hover::after,.v-col:last-child:focus-visible::after{left:0;transform:none}
+.v-axis{display:flex;gap:2px;margin-top:6px;color:var(--muted);font-size:.75rem}
+.v-axis span{flex:1;text-align:center;white-space:nowrap;overflow:visible;direction:ltr}
+.v-split{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.v-bars{display:grid;gap:10px}
+.v-bar{display:grid;grid-template-columns:110px 1fr auto 42px;align-items:center;gap:10px;font-size:.92rem}
+.v-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-track{height:12px;border-radius:6px;background:#f1f3f7;overflow:hidden}
+.v-track i{display:block;height:100%;background:var(--orange);border-radius:4px}
+.v-bar small{color:var(--muted);text-align:end}
+@media(max-width:760px){.v-split{grid-template-columns:1fr}.v-chart{height:140px}.v-bar{grid-template-columns:86px 1fr auto 36px}}

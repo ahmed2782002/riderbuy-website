@@ -11,7 +11,7 @@
 <script src="js/i18n.js?v=ddefbd33"></script>
 <link rel="icon" href="assets/icon.png">
 <link rel="preconnect" href="https://okxwkmdzjvrrokgqvrcq.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=270f237c">
+<link rel="stylesheet" href="css/style.css?v=3ea5e93a">
 </head>
 <body class="admin-body">
 <div id="boot" class="sending boot" role="status" aria-live="polite"><div class="sending-card">
@@ -27,7 +27,7 @@
 </main>
 <div id="app" hidden>
 <div class="topbar"><div class="wrap bar"><span class="brand anim"><img src="assets/logo.png" alt="Rider Buy"><span class="logo-ico" aria-hidden="true"></span><span class="logo-txt" aria-hidden="true"></span></span>
-<div class="tabs" role="tablist"><button data-tab="apps" role="tab" aria-selected="true">الطلبات</button> <button data-tab="complaints" role="tab" aria-selected="false">الشكاوي <span class="tab-count" id="c-badge" hidden></span></button> <button data-tab="ratings" role="tab" aria-selected="false" hidden>التقييمات والنقاط</button> <button data-tab="store" role="tab" aria-selected="false" hidden>المتجر <span class="tab-count" id="s-badge" hidden></span></button> <button data-tab="jobs" role="tab" aria-selected="false">الوظائف</button> <button data-tab="faqs" role="tab" aria-selected="false">الأسئلة الشائعة</button> <button data-tab="texts" role="tab" aria-selected="false">نصوص الموقع</button> <button data-tab="settings" role="tab" aria-selected="false">التواصل والمدن</button></div>
+<div class="tabs" role="tablist"><button data-tab="apps" role="tab" aria-selected="true">الطلبات</button> <button data-tab="complaints" role="tab" aria-selected="false">الشكاوي <span class="tab-count" id="c-badge" hidden></span></button> <button data-tab="ratings" role="tab" aria-selected="false" hidden>التقييمات والنقاط</button> <button data-tab="store" role="tab" aria-selected="false" hidden>المتجر <span class="tab-count" id="s-badge" hidden></span></button> <button data-tab="visits" role="tab" aria-selected="false" hidden>الزيارات</button> <button data-tab="jobs" role="tab" aria-selected="false">الوظائف</button> <button data-tab="faqs" role="tab" aria-selected="false">الأسئلة الشائعة</button> <button data-tab="texts" role="tab" aria-selected="false">نصوص الموقع</button> <button data-tab="settings" role="tab" aria-selected="false">التواصل والمدن</button></div>
 <button class="btn small ghost" id="logout" style="margin-inline-start:auto">خروج</button></div></div>
 <div class="wrap" id="urgent-banner" hidden><div class="urgent-banner" role="alert"><span id="urgent-text"></span><button class="btn small" id="urgent-open">فتح الرسالة</button><button class="btn small ghost sound-btn" id="sound-on" hidden>🔔 تفعيل التنبيه الصوتي</button></div></div>
 <div class="wrap" id="tab-apps">
@@ -66,6 +66,16 @@
 </div>
 <table><thead><tr><th>#</th><th>القسم</th><th>حلها</th><th>التقييم</th><th>النقاط</th><th>الوصف</th><th>التاريخ</th></tr></thead><tbody id="r-rows"></tbody></table>
 <p id="r-empty" hidden>لا توجد تقييمات بعد.</p>
+</div>
+<div class="wrap" id="tab-visits" hidden>
+<div class="row jobs-head"><div><h2>زيارات الموقع</h2><p class="muted">عدد مرات فتح صفحات الموقع (بتوقيت السعودية). لو نفس الشخص فتح نفس الصفحة أكتر من مرة خلال نص ساعة بتتحسب زيارة واحدة. "زوار" = عدد الأشخاص (الأجهزة) المختلفين. الأرقام دي بتظهر لك إنت بس.</p></div><button class="btn small ghost" id="v-refresh">تحديث</button></div>
+<div class="score-grid" id="v-cards"></div>
+<div class="panel-card v-box"><h3>الزيارات يوم بيوم <small class="muted">آخر 30 يوم</small></h3><div class="v-chart" id="v-chart" role="img"></div><div class="v-axis" id="v-axis" aria-hidden="true"></div></div>
+<div class="v-split">
+<div class="panel-card v-box"><h3>أكتر الصفحات زيارة <small class="muted">آخر 30 يوم</small></h3><div class="v-bars" id="v-pages"></div></div>
+<div class="panel-card v-box"><h3>نوع الجهاز <small class="muted">آخر 30 يوم</small></h3><div class="v-bars" id="v-devices"></div></div>
+</div>
+<p id="v-empty" class="muted" hidden>لسه مفيش زيارات متسجلة. لو لسه مشغلتش ملف <span dir="ltr">supabase/011_visits.sql</span> في Supabase، شغّله الأول.</p>
 </div>
 <div class="wrap" id="tab-store" hidden>
 <div class="row jobs-head"><div><h2>المتجر: مبيعات الشنط والخوذ</h2><p class="muted">طلبات الشراء من صفحة المتجر تظهر هنا. كلّم المندوب على واتساب، وبعدها اقفل الطلب: تم البيع (بالمبلغ وصورة التحويل أو كاش في الإيد) أو إلغاء.</p></div></div>
@@ -166,6 +176,6 @@
 <script src="js/config.js?v=e2aaf121"></script>
 <script src="js/api.js?v=a2c5adb2"></script>
 <script src="js/xlsx.js?v=c1e6d613"></script>
-<script src="js/admin.js?v=afe778d1"></script>
+<script src="js/admin.js?v=9962781d"></script>
 </body>
 </html>

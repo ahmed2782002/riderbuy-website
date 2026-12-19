@@ -14,6 +14,7 @@
    ثم `supabase/008_complaint_assignee.sql` (في القسم اللي فيه أكثر من مسؤول، العميل يختار الشخص وكل واحد يشوف شكاويه بس).
    ثم `supabase/009_complaint_ratings.sql` (تقييم الشكاوى والنقاط + أقسام جديدة).
    ثم `supabase/010_hr_urgent_store.sql` (قسم الموارد البشرية/شؤون المناديب + قسم التطوير + الرسائل العاجلة بتنبيه صوتي + متجر الشنط والخوذ).
+   ثم `supabase/011_visits.sql` (عداد زيارات الموقع: تبويب "الزيارات" في اللوحة للمدير الأساسي بس، بدون تخزين IP أو بيانات شخصية).
 3. من Authentication > Users > Add user أنشئ حساب المدير بكلمة مرور قوية، وفعّل Auto Confirm User.
 4. افتح `supabase/make_admin.sql`، ضع بريد المدير مكان `PUT-ADMIN-EMAIL-HERE` وشغّله في SQL Editor.
 5. مسؤولو أقسام الشكاوي (كيتا، هنقرستيشن، الحسابات، صيانة السيارات): لكل مسؤول أنشئ حسابًا من Authentication > Users > Add user

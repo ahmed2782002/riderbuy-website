@@ -90,12 +90,12 @@
     access = await api('/rest/v1/rpc/my_access', { method: 'POST', body: {} });
     if (!access?.admin && !access?.departments?.length) return logout('هذا الحساب لا يملك صلاحية الدخول للوحة.');
     $('login').hidden = true; $('app').hidden = false;
-    document.querySelectorAll('[data-tab]').forEach(b => b.hidden = (!access.admin && b.dataset.tab !== 'complaints') || (['ratings', 'store'].includes(b.dataset.tab) && !access.owner));
-    if (!access.owner && (!$('tab-ratings').hidden || !$('tab-store').hidden)) tab('apps');
+    document.querySelectorAll('[data-tab]').forEach(b => b.hidden = (!access.admin && b.dataset.tab !== 'complaints') || (['ratings', 'store', 'visits'].includes(b.dataset.tab) && !access.owner));
+    if (!access.owner && (!$('tab-ratings').hidden || !$('tab-store').hidden || !$('tab-visits').hidden)) tab('apps');
     cSetup(); cWatch();
     if (!access.admin) { tab('complaints'); return Promise.all([cLoad(), loadTexts()]); }
     if (!apps.length) $('rows').innerHTML = '<tr><td colspan="7" class="loading">جارٍ التحميل…</td></tr>';
-    await Promise.all([load(), loadSettings(), loadJobs(), cLoad(), access.owner ? rLoad() : null, access.owner ? sLoad() : null]);
+    await Promise.all([load(), loadSettings(), loadJobs(), cLoad(), access.owner ? rLoad() : null, access.owner ? sLoad() : null, access.owner ? vLoad().catch(() => vRender(null)) : null]);
   }
 
   $('login-form').addEventListener('submit', async e => {
@@ -617,6 +617,31 @@
     download(makeXlsx([['رقم الشكوى', 'القسم', 'حلها', 'البريد', 'النجوم', 'النقاط من 10', 'الوصف', 'التاريخ'],
       ...rows.map(r => [r.ref, deptName(r.department), whoName(r), r.email || '', r.stars, r.points, r.comment || '', date(r.created_at)])]), `riderbuy-ratings-${new Date().toLocaleDateString('en-CA')}.xlsx`);
   });
+
+  // ===== زيارات الموقع: للمدير الأساسي فقط (الحماية في visits_report بقاعدة البيانات) =====
+  const V_PAGES = { index: 'الرئيسية', jobs: 'الوظائف', register: 'التسجيل', track: 'تابع طلبك', complaints: 'الشكاوي', store: 'المتجر', about: 'من نحن', privacy: 'الخصوصية', '404': 'صفحة غير موجودة' };
+  const num = n => (+n || 0).toLocaleString('en-US');
+  async function vLoad() { vRender(await api('/rest/v1/rpc/visits_report', { method: 'POST', body: {} })); }
+  function vRender(v) {
+    const empty = !v || !v.total;
+    $('v-empty').hidden = !empty;
+    const card = (title, x, note) => `<div class="score"><h3>${title}</h3><span class="big">${num(x?.visits)}</span><small>زيارة — <b>${num(x?.visitors)}</b> زائر${note ? ' — ' + note : ''}</small></div>`;
+    $('v-cards').innerHTML = card('النهارده', v?.today) + card('آخر 7 أيام', v?.week) + card('آخر 30 يوم', v?.month)
+      + `<div class="score"><h3>من أول ما بدأ العداد</h3><span class="big">${num(v?.total)}</span><small>زيارة</small></div>`;
+    // رسم الأيام: عمود لكل يوم، والرقم يظهر لما تقف عليه أو تلمسه
+    const days = v?.daily || [], max = Math.max(1, ...days.map(d => d.visits));
+    const dname = d => new Date(d + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('v-chart').setAttribute('aria-label', 'الزيارات يوم بيوم: ' + days.map(d => `${dname(d.day)} ${d.visits}`).join('، '));
+    $('v-chart').innerHTML = days.map(d => `<button type="button" class="v-col" data-tip="${esc(dname(d.day))}: ${num(d.visits)} زيارة" aria-label="${esc(dname(d.day))}: ${num(d.visits)} زيارة"><i style="height:${d.visits ? Math.max(3, d.visits / max * 100) : 0}%"></i></button>`).join('');
+    $('v-axis').innerHTML = days.map((d, i) => `<span>${i % 5 === 4 || i === days.length - 1 ? new Date(d.day + 'T12:00:00').getDate() + '/' + (new Date(d.day + 'T12:00:00').getMonth() + 1) : ''}</span>`).join('');
+    const bars = (rows) => { const m = Math.max(1, ...rows.map(r => r[1])), all = rows.reduce((s, r) => s + r[1], 0) || 1;
+      return rows.length ? rows.map(([name, n]) => `<div class="v-bar"><span class="v-name">${esc(name)}</span><span class="v-track"><i style="width:${n / m * 100}%"></i></span><b>${num(n)}</b><small>${Math.round(n / all * 100)}%</small></div>`).join('') : '<p class="muted">لا توجد بيانات.</p>'; };
+    $('v-pages').innerHTML = bars((v?.pages || []).map(p => [V_PAGES[p.page] || p.page, p.visits]));
+    const dv = v?.devices || {};
+    $('v-devices').innerHTML = bars([['موبايل', dv.mobile || 0], ['كمبيوتر', dv.desktop || 0]].filter(r => r[1]).sort((a, b) => b[1] - a[1]));
+  }
+  $('v-refresh').onclick = guard(async () => { await vLoad(); toast('تم التحديث'); });
+  document.querySelector('[data-tab=visits]').addEventListener('click', () => { if (access?.owner) vLoad().catch(() => {}); });
 
   // ===== الرسائل العاجلة: تنبيه بصوت + إشعار للمسؤول =====
   // العاجلة الجديدة اللي لسه ما اتفتحتش: يظهر شريط أحمر ويرن الصوت مع كل تحديث (كل 20 ثانية) لحد ما المسؤول يفتحها

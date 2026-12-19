@@ -156,4 +156,15 @@
     targets.forEach(el => io.observe(el));
     document.querySelectorAll('[data-count]').forEach(el => io.observe(el));
   }
+
+  // عداد الزيارات (يظهر للمدير الأساسي في اللوحة): رقم عشوائي للمتصفح بدل أي بيانات شخصية.
+  // بيتبعت بعد ما الصفحة تفتح عشان ميأخرش أي حاجة
+  if (RB.configured) setTimeout(() => {
+    try {
+      let v = localStorage.getItem('rb_vid');
+      if (!v) { v = crypto.randomUUID(); localStorage.setItem('rb_vid', v); }
+      const mobile = navigator.userAgentData?.mobile ?? /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+      RB.request('/rest/v1/rpc/log_visit', { method: 'POST', body: { p: { page, device: mobile ? 'mobile' : 'desktop', visitor: v } } }).catch(() => {});
+    } catch {}
+  }, 1200);
 })();
